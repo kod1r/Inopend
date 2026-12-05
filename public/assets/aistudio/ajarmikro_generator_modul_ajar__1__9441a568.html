@@ -1,0 +1,2375 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AjarMikro — Generator Modul Ajar &amp; Micro-Teaching Kurikulum Merdeka</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PptxGenJS untuk ekspor PowerPoint (.pptx) nyata -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Anton/Oswald untuk headline tegas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #FAFAFA;
+      --green-brand: #18B946;
+      --green-brand-hover: #149E3B;
+      --ink-dark: #0F172A;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--ink-dark);
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Anton', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: 0.015em;
+    }
+
+    /* Gradasi pastel hangat peach-ke-mint seperti pada desain referensi */
+    .hero-pastel-bg {
+      background:
+        radial-gradient(circle at 12% 88%, rgba(254, 215, 170, 0.55) 0%, rgba(254, 215, 170, 0) 46%),
+        radial-gradient(circle at 88% 88%, rgba(217, 249, 157, 0.58) 0%, rgba(217, 249, 157, 0) 48%),
+        radial-gradient(circle at 50% 15%, rgba(255, 255, 255, 0.95) 0%, rgba(250, 250, 250, 1) 70%),
+        #FAFAFA;
+    }
+
+    /* Tombol hijau khas dengan border tegas dan bayangan halus */
+    .btn-green-pill {
+      background-color: var(--green-brand);
+      color: #06240E;
+      border: 1.5px solid #0F172A;
+      box-shadow: 0 3px 0 #0F172A;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-green-pill:hover {
+      background-color: var(--green-brand-hover);
+      color: #FFFFFF;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 #0F172A;
+    }
+    .btn-green-pill:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #0F172A;
+    }
+
+    /* Kartu Polaroid yang tergantung pada tali jemuran */
+    .polaroid-card {
+      background: #FFFFFF;
+      border-radius: 22px;
+      padding: 12px 12px 16px 12px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .polaroid-card:hover {
+      transform: translateY(-8px) rotate(0deg) scale(1.03) !important;
+      box-shadow: 0 24px 44px -10px rgba(24, 185, 70, 0.22), 0 8px 16px -4px rgba(15, 23, 42, 0.08);
+      z-index: 20;
+    }
+
+    /* Penjepit jemuran warna hijau cerah */
+    .green-peg {
+      width: 16px;
+      height: 30px;
+      background: linear-gradient(180deg, #22C55E 0%, #15803D 100%);
+      border-radius: 4px;
+      border: 1.5px solid #0F172A;
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+    }
+    .green-peg::after {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+    }
+
+    /* Pengaturan Cetak PDF A4 */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #pdf-document-area,
+      #pdf-document-area * {
+        visibility: visible;
+      }
+      #pdf-document-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- Toast Notification Banner (pengganti alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- =====================================================================
+       TOP NAVIGATION BAR (Gaya Minimalis Referensi)
+       ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-[#FAFAFA]/85 backdrop-blur-md border-b border-slate-200/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#" class="flex items-center gap-2 group">
+        <span class="font-display text-2xl sm:text-3xl tracking-tight text-slate-950 flex items-center">
+          <span class="text-[#18B946] mr-0.5">.</span>AJARMIKRO
+        </span>
+      </a>
+
+      <!-- Center Nav Links -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+        <a href="#wizard-section" onclick="goToStep(1)" class="hover:text-slate-950 transition">Pemetaan CP 2025</a>
+        <a href="#wizard-section" onclick="goToStep(2)" class="hover:text-slate-950 transition">Materi &amp; Diferensiasi</a>
+        <a href="#wizard-section" onclick="goToStep(4)" class="hover:text-slate-950 transition">Pratinjau Modul &amp; PPT</a>
+      </nav>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <button type="button" onclick="loadSampleData()" class="text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-950 transition cursor-pointer">
+          Contoh Data
+        </button>
+        <button type="button" onclick="scrollToWizard()" class="btn-green-pill px-4 sm:px-6 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">
+          Buat Modul
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       HERO SECTION + CLOTHESLINE POLAROID GALLERY
+       ===================================================================== -->
+  <section class="hero-pastel-bg relative pt-8 sm:pt-12 pb-16 sm:pb-24 border-b border-slate-200/70 overflow-hidden">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center relative z-10">
+      <!-- Top Pill Badge -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-slate-200/90 shadow-xs text-xs sm:text-sm font-medium text-slate-700 mb-6">
+        <span>🎓</span>
+        <span>Selaras Permendikbudristek No. 12/2024, KepKa BSKAP 046/2025 &amp; Buku SIBI Kemendikdasmen</span>
+      </div>
+
+      <!-- Main Display Headline -->
+      <h1 class="font-display text-4xl sm:text-6xl md:text-7xl uppercase leading-[1.03] tracking-tight text-slate-950 max-w-4xl mx-auto">
+        SUSUN <span class="text-[#18B946]">MODUL AJAR</span> DAN SLIDE MIKRO LEBIH CEPAT
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="mt-4 sm:mt-5 text-sm sm:text-lg text-slate-600 max-w-xl mx-auto font-medium">
+        Dilengkapi Pemetaan CP Terbaru, Materi Pembelajaran Terstruktur, Skenario Micro-Teaching &amp; Ekspor PPTX Otomatis.
+      </p>
+
+      <!-- Primary CTA Button -->
+      <div class="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" onclick="scrollToWizard()" class="btn-green-pill px-7 sm:px-9 py-3 sm:py-3.5 rounded-full text-sm sm:text-base font-bold cursor-pointer">
+          Mulai Susun Modul
+        </button>
+        <button type="button" onclick="loadSampleData()" class="px-6 py-3 sm:py-3.5 rounded-full text-sm sm:text-base font-semibold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 transition cursor-pointer">
+          ✨ Muat Contoh Lengkap
+        </button>
+      </div>
+    </div>
+
+    <!-- Clothesline SVG + 5 Tilted Educational Polaroid Cards -->
+    <div class="relative max-w-6xl mx-auto mt-10 sm:mt-14 px-4 sm:px-6">
+      <!-- Curved String SVG (Desktop & Tablet) -->
+      <svg class="hidden md:block w-full h-24 pointer-events-none select-none overflow-visible -mb-14" viewBox="0 0 1200 110" fill="none" preserveAspectRatio="none">
+        <path d="M -40 12 Q 600 118 1240 12" stroke="#CBD5E1" stroke-width="2.2" stroke-linecap="round" />
+      </svg>
+
+      <!-- 5 Tilted Polaroid Cards Clipped by Bright Green Pegs -->
+      <div class="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-5 lg:gap-7 items-start pt-4">
+
+        <!-- Card 1: Alat Tulis & Catatan (Matematika) -->
+        <button type="button" onclick="loadPresetAndScroll('matematika')" class="polaroid-card text-left relative cursor-pointer md:-rotate-6 md:translate-y-1 group">
+          <span class="green-peg"></span>
+          <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-pink-100">
+            <img
+              src="https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=600&q=80"
+              onerror="this.src='https://placehold.co/600x450/FCE7F3/0F172A?text=Alat+Tulis+%26+Catatan'"
+              alt="Alat Tulis dan Catatan Pelajaran"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+          </div>
+          <div class="mt-3 px-1">
+            <h3 class="text-sm font-bold text-slate-900">Alat Tulis &amp; Modul</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">Preset Matematika (Fase D)</p>
+          </div>
+        </button>
+
+        <!-- Card 2: Mengajar & Guru (IPAS / IPA) -->
+        <button type="button" onclick="loadPresetAndScroll('ipa')" class="polaroid-card text-left relative cursor-pointer md:-rotate-3 md:translate-y-6 group">
+          <span class="green-peg"></span>
+          <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-200">
+            <img
+              src="https://images.unsplash.com/photo-1524178232363-1fb2b075b655?auto=format&fit=crop&w=600&q=80"
+              onerror="this.src='https://placehold.co/600x450/E2E8F0/0F172A?text=Guru+Mengajar'"
+              alt="Guru Mengajar di Kelas"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+          </div>
+          <div class="mt-3 px-1">
+            <h3 class="text-sm font-bold text-slate-900">Skenario Guru</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">Preset IPAS/IPA (Fase D)</p>
+          </div>
+        </button>
+
+        <!-- Card 3: Buku & Literasi (Bahasa Indonesia) -->
+        <button type="button" onclick="loadPresetAndScroll('bindo')" class="polaroid-card text-left relative cursor-pointer md:rotate-0 md:translate-y-9 group">
+          <span class="green-peg"></span>
+          <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-emerald-50">
+            <img
+              src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=600&q=80"
+              onerror="this.src='https://placehold.co/600x450/DCFCE7/0F172A?text=Buku+%26+Literasi'"
+              alt="Tumpukan Buku Pelajaran"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+          </div>
+          <div class="mt-3 px-1">
+            <h3 class="text-sm font-bold text-slate-900">Buku &amp; Literasi</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">Preset B. Indonesia (Fase C)</p>
+          </div>
+        </button>
+
+        <!-- Card 4: Aktivitas Siswa & Digital (Informatika) -->
+        <button type="button" onclick="loadPresetAndScroll('informatika')" class="polaroid-card text-left relative cursor-pointer md:rotate-3 md:translate-y-6 group">
+          <span class="green-peg"></span>
+          <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-amber-50">
+            <img
+              src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=600&q=80"
+              onerror="this.src='https://placehold.co/600x450/FEF3C7/0F172A?text=Aktivitas+Siswa'"
+              alt="Aktivitas Belajar Siswa di Kelas"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+          </div>
+          <div class="mt-3 px-1">
+            <h3 class="text-sm font-bold text-slate-900">Aktivitas Siswa</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">Preset Informatika (Fase E)</p>
+          </div>
+        </button>
+
+        <!-- Card 5: Sains & Geografi / Globe (IPS) -->
+        <button type="button" onclick="loadPresetAndScroll('ips')" class="polaroid-card text-left relative cursor-pointer col-span-2 sm:col-span-1 max-w-[240px] sm:max-w-none mx-auto w-full md:rotate-6 md:translate-y-1 group">
+          <span class="green-peg"></span>
+          <div class="w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-900">
+            <img
+              src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80"
+              onerror="this.src='https://placehold.co/600x450/0F172A/FFFFFF?text=Sains+%26+Globe'"
+              alt="Globe Bumi dan Geografi"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+            />
+          </div>
+          <div class="mt-3 px-1">
+            <h3 class="text-sm font-bold text-slate-900">Sains &amp; Globe</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">Preset IPS (Fase D)</p>
+          </div>
+        </button>
+
+      </div>
+
+      <!-- Trust / Curriculum Strip -->
+      <div class="mt-14 sm:mt-16 pt-6 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs font-bold uppercase tracking-widest text-slate-400">
+        <span>PERMENDIKBUDRISTEK 12/2024</span>
+        <span>•</span>
+        <span>KEPKA BSKAP 046/2025</span>
+        <span>•</span>
+        <span>BUKU SIBI KEMENDIKDASMEN</span>
+        <span>•</span>
+        <span>EKSPOR PDF &amp; PPTX</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       INTERACTIVE 4-STEP MODULE WIZARD WORKSPACE
+       ===================================================================== -->
+  <main id="wizard-section" class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <!-- Section Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-bold mb-2">
+          WORKBENCH PENYUSUNAN MODUL
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950">
+          Wizard Modul Ajar &amp; Slide Presentasi
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Lengkapi 4 tahap di bawah ini atau klik salah satu kartu foto di atas untuk memuat contoh otomatis.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="resetForm()" class="px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+          Reset Formulir
+        </button>
+      </div>
+    </div>
+
+    <!-- Stepper Navigation Bar -->
+    <div class="bg-white rounded-3xl border border-slate-200/90 p-3 sm:p-4 shadow-xs mb-6">
+      <div id="stepper-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3"></div>
+    </div>
+
+    <!-- ===================================================================
+         STEP 1: IDENTITAS MODUL & CAPAIAN PEMBELAJARAN (BSKAP 046/2025)
+         =================================================================== -->
+    <section id="step-1" class="wizard-panel bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">1. Identitas Modul &amp; Capaian Pembelajaran</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Informasi dasar penyusun, acuan struktur Permendikbudristek No. 12/2024, dan elemen CP BSKAP 046/2025.</p>
+        </div>
+        <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+          Langkah 1 / 4
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Nama Penyusun / Guru <span class="text-rose-500">*</span></label>
+          <input type="text" id="guru" placeholder="Contoh: Siti Rahmawati, S.Pd." class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Satuan Pendidikan / Sekolah <span class="text-rose-500">*</span></label>
+          <input type="text" id="sekolah" placeholder="Contoh: SMP Negeri 5 Bandung" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Tahun Ajaran</label>
+          <input type="text" id="tahunAjaran" value="2025/2026" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Jenjang &amp; Fase <span class="text-rose-500">*</span></label>
+          <select id="fase" onchange="onCurriculumContextChange()" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18B946]">
+            <option value="SD - Fase A (Kelas 1-2)">SD - Fase A (Kelas 1-2)</option>
+            <option value="SD - Fase B (Kelas 3-4)">SD - Fase B (Kelas 3-4)</option>
+            <option value="SD - Fase C (Kelas 5-6)">SD - Fase C (Kelas 5-6)</option>
+            <option value="SMP - Fase D (Kelas 7-9)" selected>SMP - Fase D (Kelas 7-9)</option>
+            <option value="SMA/SMK - Fase E (Kelas 10)">SMA/SMK - Fase E (Kelas 10)</option>
+            <option value="SMA/SMK - Fase F (Kelas 11-12)">SMA/SMK - Fase F (Kelas 11-12)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Mata Pelajaran <span class="text-rose-500">*</span></label>
+          <select id="mapel" onchange="onCurriculumContextChange()" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18B946]">
+            <option value="Matematika">Matematika</option>
+            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+            <option value="IPAS/IPA">IPAS / IPA</option>
+            <option value="Informatika">Informatika</option>
+            <option value="IPS">IPS (Ilmu Pengetahuan Sosial)</option>
+            <option value="Pendidikan Pancasila">Pendidikan Pancasila (PPKn)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Alokasi Waktu Micro-Teaching</label>
+          <input type="text" id="alokasiWaktu" value="20 Menit (1 Sesi Micro-Teaching)" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+        </div>
+      </div>
+
+      <!-- Ringkasan Regulasi Permendikbudristek No. 12 Tahun 2024 (Lampiran II) -->
+      <div id="regulasi-info-box" class="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Diisi dinamis oleh updateRegulasiInfo() -->
+      </div>
+
+      <!-- Pilihan Capaian Pembelajaran (CP) -->
+      <div class="mt-6 pt-6 border-t border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <label class="block text-sm font-bold text-slate-900">Pilih Elemen &amp; Capaian Pembelajaran (KepKa BSKAP 046/2025)</label>
+          <span class="text-xs font-semibold text-[#18B946]">Klik kartu CP untuk memilih</span>
+        </div>
+        <div id="cp-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         STEP 2: TUJUAN PEMBELAJARAN, MATERI & DIFERENSIASI
+         =================================================================== -->
+    <section id="step-2" class="wizard-panel hidden bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">2. Tujuan, Materi Pembelajaran &amp; Diferensiasi</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Rumuskan TP, lengkapi bahan ajar inti untuk modul &amp; PPT, serta strategi diferensiasi.</p>
+        </div>
+        <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+          Langkah 2 / 4
+        </span>
+      </div>
+
+      <!-- Tujuan Pembelajaran -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <label class="text-sm font-bold text-slate-900">Tujuan Pembelajaran (TP) <span class="text-rose-500">*</span></label>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="autoFillTP()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer">
+              ✨ Saran TP Otomatis
+            </button>
+            <button type="button" onclick="addTPInput('')" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition cursor-pointer">
+              + Tambah TP
+            </button>
+          </div>
+        </div>
+        <div id="tp-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Model Pembelajaran & Pemantik -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6 pt-6 border-t border-slate-100">
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Model Pembelajaran <span class="text-rose-500">*</span></label>
+          <select id="modelPembelajaran" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#18B946]">
+            <option value="Problem Based Learning (PBL)">Problem Based Learning (PBL)</option>
+            <option value="Project Based Learning (PjBL)">Project Based Learning (PjBL)</option>
+            <option value="Discovery Learning">Discovery Learning</option>
+            <option value="Inquiry Learning">Inquiry Learning</option>
+            <option value="Direct Instruction">Direct Instruction</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-800 mb-1.5">Pertanyaan Pemantik</label>
+          <input type="text" id="pertanyaanPemantik" placeholder="Contoh: Bagaimana cara menentukan harga 1 buku jika diketahui total harga beberapa paket?" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <label class="block text-sm font-semibold text-slate-800 mb-1.5">Media, Alat &amp; Sumber Belajar</label>
+        <input type="text" id="mediaAlat" placeholder="Contoh: LCD Proyektor, Slide Interaktif, LKPD, Kartu Masalah Kontekstual" class="w-full rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+      </div>
+
+      <!-- SUB-BAGIAN KHUSUS: MATERI PEMBELAJARAN / BAHAN AJAR -->
+      <div class="mt-6 p-5 sm:p-6 rounded-3xl bg-emerald-50/50 border-2 border-[#18B946]/40">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-200/70">
+          <div>
+            <div class="inline-flex flex-wrap items-center gap-2">
+              <span class="text-lg">📚</span>
+              <h4 class="text-base font-extrabold text-slate-900">Materi Pembelajaran / Bahan Ajar (Sumber SIBI Kemendikdasmen)</h4>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#18B946] text-slate-950 border border-slate-900">Tampil di Modul &amp; PPT</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Sesuai Pasal 25 huruf b Permendikbudristek No. 12/2024 (Buku Teks Utama). Ambil langsung dari katalog SIBI atau tempel link/judul buku SIBI.</p>
+          </div>
+          <button type="button" onclick="generateMateriAuto()" class="btn-green-pill px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+            <span>✨</span> Draf Cepat
+          </button>
+        </div>
+
+        <!-- PANEL INTEGRASI BUKU TEKS UTAMA SIBI KEMENDIKDASMEN -->
+        <div class="mt-4 p-4 rounded-2xl bg-white border border-emerald-200 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-bold">SIBI KEMENDIKDASMEN</span>
+              <span class="text-xs font-bold text-slate-800">Ambil Materi dari Buku Teks Utama Kurikulum Merdeka</span>
+            </div>
+            <a href="https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#18B946] hover:underline inline-flex items-center gap-1">
+              Buka Katalog SIBI ↗
+            </a>
+          </div>
+
+          <!-- Cara 1: Pilih Buku & Bab Resmi SIBI -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold text-slate-700 mb-1">1. Pilih Buku Resmi SIBI (Sesuai Mapel)</label>
+              <select id="sibiBookSelect" onchange="updateSibiChapters()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#18B946]"></select>
+            </div>
+            <div class="md:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 mb-1">2. Pilih Bab / Materi Esensial</label>
+              <select id="sibiChapterSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#18B946]"></select>
+            </div>
+            <div class="md:col-span-3">
+              <button type="button" onclick="applySibiChapter()" class="w-full px-3 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition cursor-pointer">
+                📥 Muat Bab Buku SIBI
+              </button>
+            </div>
+          </div>
+
+          <!-- Cara 2: Tempel Link / Cari Buku SIBI via AI Google Search -->
+          <div class="pt-3 border-t border-slate-100">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Atau Tempel Link Halaman Buku SIBI / Ketik Judul &amp; Bab Buku (AI + Google Search)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                id="sibiQueryInput"
+                placeholder="Contoh: https://buku.kemendikdasmen.go.id/katalog/ilmu-pengetahuan-alam-untuk-smp-mts-kelas-vii-edisi-revisi Bab 2"
+                class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#18B946]"
+              />
+              <button
+                type="button"
+                id="btn-fetch-sibi"
+                onclick="fetchMateriFromSibiAI()"
+                class="btn-green-pill px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <span id="sibi-btn-icon">🔍</span>
+                <span id="sibi-btn-label">Ambil Materi dari SIBI</span>
+              </button>
+            </div>
+            <div id="sibi-sources-box" class="hidden mt-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-[11px] text-slate-700"></div>
+          </div>
+        </div>
+
+        <div class="space-y-4 mt-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-1.5">Topik / Judul Materi <span class="text-rose-500">*</span></label>
+              <input type="text" id="materiPokok" placeholder="Contoh: Persamaan Linear Satu Variabel (PLSV)" class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-1.5">Referensi Buku Teks Utama (SIBI)</label>
+              <input type="text" id="referensiBuku" placeholder="Contoh: Matematika untuk SMP/MTs Kelas VII (Pusat Perbukuan, Kemendikdasmen)" class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tautan Katalog Resmi SIBI Kemendikdasmen</label>
+            <input type="url" id="linkBukuSibi" value="https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#18B946]" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-1.5">Ringkasan / Uraian Materi Inti <span class="text-rose-500">*</span></label>
+            <textarea id="uraianMateri" rows="3" placeholder="Jelaskan konsep utama materi yang akan diajarkan kepada peserta didik..." class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-1.5">Poin-Poin Konsep Kunci <span class="text-xs font-normal text-slate-500">(1 poin per baris)</span></label>
+              <textarea id="poinKonsep" rows="4" placeholder="Konsep 1: ...&#10;Konsep 2: ...&#10;Konsep 3: ..." class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-800 mb-1.5">Contoh Konkret / Contoh Soal &amp; Penerapan</label>
+              <textarea id="contohKonkret" rows="4" placeholder="Berikan contoh soal, studi kasus, atau penerapan nyata dalam kehidupan sehari-hari..." class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-slate-800 mb-1.5">Glosarium / Istilah Penting <span class="text-xs font-normal text-slate-500">(Opsional, format: Istilah: Penjelasan per baris)</span></label>
+            <textarea id="glosarium" rows="2" placeholder="Variabel: Simbol huruf yang mewakili nilai yang belum diketahui.&#10;Konstanta: Bilangan tetap yang tidak memuat variabel." class="w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pembelajaran Berdiferensiasi (Konten, Proses, Produk) -->
+      <div class="mt-6 pt-6 border-t border-slate-100">
+        <label class="block text-sm font-bold text-slate-900 mb-3">Pemetaan Pembelajaran Berdiferensiasi</label>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-amber-900 mb-1.5">Diferensiasi Konten</label>
+            <textarea id="difKonten" rows="3" class="w-full rounded-xl border border-amber-200 bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#18B946]">Menyediakan bahan bacaan bergambar, kartu konsep, dan ringkasan visual sesuai tingkat kesiapan belajar.</textarea>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-emerald-900 mb-1.5">Diferensiasi Proses</label>
+            <textarea id="difProses" rows="3" class="w-full rounded-xl border border-emerald-200 bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#18B946]">Pendampingan bertahap (scaffolding) untuk kelompok perlu bimbingan dan tantangan mandiri untuk kelompok mahir.</textarea>
+          </div>
+          <div class="p-4 rounded-2xl bg-sky-50/60 border border-sky-200/80">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-sky-900 mb-1.5">Diferensiasi Produk</label>
+            <textarea id="difProduk" rows="3" class="w-full rounded-xl border border-sky-200 bg-white p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#18B946]">Peserta didik bebas menyajikan hasil penyelesaian dalam bentuk poster mini, presentasi lisan, atau laporan tertulis.</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dimensi Profil Lulusan -->
+      <div class="mt-6 pt-6 border-t border-slate-100">
+        <label class="block text-sm font-bold text-slate-900 mb-1">Dimensi Profil Pelajar Pancasila (Pasal 17 Permendikbudristek No. 12/2024)</label>
+        <p class="text-xs text-slate-500 mb-2.5">Pilih dimensi karakter yang dikembangkan melalui kegiatan Intrakurikuler / Kokurikuler.</p>
+        <div id="profil-checkboxes" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         STEP 3: SKENARIO MICRO-TEACHING & ASESMEN
+         =================================================================== -->
+    <section id="step-3" class="wizard-panel hidden bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-100">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">3. Skenario Micro-Teaching &amp; Asesmen</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Rincian alokasi waktu pendahuluan, inti, penutup, serta instrumen penilaian.</p>
+        </div>
+        <button type="button" onclick="generateScenarioAuto()" class="btn-green-pill px-4 py-2 rounded-full text-xs font-bold cursor-pointer">
+          ✨ Susun Skenario Otomatis
+        </button>
+      </div>
+
+      <!-- 3 Tahap Kegiatan -->
+      <div class="space-y-4">
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-900">A. Kegiatan Pendahuluan</span>
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <span>Durasi:</span>
+              <input type="number" id="durasiPendahuluan" value="3" min="1" max="30" class="w-14 rounded-lg border border-slate-300 px-2 py-1 text-center bg-white" />
+              <span>menit</span>
+            </div>
+          </div>
+          <textarea id="kegPendahuluan" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-900">B. Kegiatan Inti (Sintaks Model Pembelajaran)</span>
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <span>Durasi:</span>
+              <input type="number" id="durasiInti" value="14" min="5" max="90" class="w-14 rounded-lg border border-slate-300 px-2 py-1 text-center bg-white" />
+              <span>menit</span>
+            </div>
+          </div>
+          <textarea id="kegInti" rows="4" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-900">C. Kegiatan Penutup &amp; Refleksi</span>
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <span>Durasi:</span>
+              <input type="number" id="durasiPenutup" value="3" min="1" max="30" class="w-14 rounded-lg border border-slate-300 px-2 py-1 text-center bg-white" />
+              <span>menit</span>
+            </div>
+          </div>
+          <textarea id="kegPenutup" rows="2" class="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]"></textarea>
+        </div>
+      </div>
+
+      <!-- Asesmen -->
+      <div class="mt-6 pt-6 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-2xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-2">Asesmen Diagnostik</h4>
+          <div class="space-y-1.5 text-xs text-slate-700" id="asesmen-diagnostik">
+            <label class="flex items-center gap-2"><input type="checkbox" value="Pertanyaan Pemantik Lisan" checked class="accent-[#18B946]" /> Pertanyaan Pemantik Lisan</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Kuis Singkat Kesiapan Belajar" checked class="accent-[#18B946]" /> Kuis Singkat Kesiapan</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Pemetaan Gaya Belajar" class="accent-[#18B946]" /> Pemetaan Gaya Belajar</label>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#18B946] mb-2">Asesmen Formatif</h4>
+          <div class="space-y-1.5 text-xs text-slate-700" id="asesmen-formatif">
+            <label class="flex items-center gap-2"><input type="checkbox" value="Observasi Diskusi Kelompok" checked class="accent-[#18B946]" /> Observasi Diskusi Kelompok</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Penilaian LKPD Terstruktur" checked class="accent-[#18B946]" /> Penilaian LKPD Terstruktur</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Umpan Balik Presentasi" class="accent-[#18B946]" /> Umpan Balik Presentasi</label>
+          </div>
+        </div>
+        <div class="p-4 rounded-2xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-700 mb-2">Asesmen Sumatif</h4>
+          <div class="space-y-1.5 text-xs text-slate-700" id="asesmen-sumatif">
+            <label class="flex items-center gap-2"><input type="checkbox" value="Tes Tertulis Uraian Singkat" checked class="accent-[#18B946]" /> Tes Tertulis Uraian Singkat</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Rubrik Produk / Karya" class="accent-[#18B946]" /> Rubrik Produk / Karya</label>
+            <label class="flex items-center gap-2"><input type="checkbox" value="Refleksi Diri Peserta Didik" checked class="accent-[#18B946]" /> Refleksi Diri Peserta Didik</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         STEP 4: PRATINJAU MODUL (PDF A4) & PRESENTASI 8-SLIDE (.PPTX)
+         =================================================================== -->
+    <section id="step-4" class="wizard-panel hidden">
+      <!-- Top Action Bar -->
+      <div class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- View Switcher Tabs -->
+        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-full w-fit">
+          <button type="button" id="tab-pdf-btn" onclick="switchPreviewTab('pdf')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer">
+            📄 Modul Ajar (PDF)
+          </button>
+          <button type="button" id="tab-ppt-btn" onclick="switchPreviewTab('ppt')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+            📊 Presentasi 8-Slide
+          </button>
+        </div>
+
+        <!-- Download Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 transition cursor-pointer">
+            🖨️ Cetak / Simpan PDF
+          </button>
+          <button type="button" onclick="downloadPPTX()" class="btn-green-pill px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">
+            ⬇️ Unduh File .PPTX
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB A: A4 PDF MODULE PREVIEW -->
+      <div id="preview-pdf-panel">
+        <div id="pdf-document-area" class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-12 shadow-sm max-w-4xl mx-auto text-slate-900">
+          <!-- Rendered dynamically by renderPreviews() -->
+        </div>
+      </div>
+
+      <!-- TAB B: 8-SLIDE PRESENTATION VIEWER -->
+      <div id="preview-ppt-panel" class="hidden">
+        <div class="max-w-4xl mx-auto">
+          <!-- 16:9 Slide Stage -->
+          <div id="slide-stage" class="aspect-[16/9] w-full rounded-3xl border-2 border-slate-900 shadow-lg overflow-hidden relative hero-pastel-bg p-6 sm:p-10 flex flex-col justify-between">
+            <!-- Rendered dynamically by renderSlide() -->
+          </div>
+
+          <!-- Slide Controls + Thumbnails -->
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="changeSlide(-1)" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 transition cursor-pointer">
+                ← Sebelumnya
+              </button>
+              <button type="button" onclick="toggleSlideFullscreen()" class="px-3.5 py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer" title="Layar Penuh">
+                ⛶ Layar Penuh
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5" id="slide-dots"></div>
+            <button type="button" onclick="changeSlide(1)" class="btn-green-pill px-5 py-2 rounded-full text-xs sm:text-sm font-bold cursor-pointer">
+              Berikutnya →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Wizard Navigation Controls -->
+    <div class="mt-6 flex items-center justify-between">
+      <button type="button" id="btn-prev" onclick="prevStep()" class="px-5 py-2.5 rounded-full text-sm font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+        ← Kembali
+      </button>
+      <button type="button" id="btn-next" onclick="nextStep()" class="btn-green-pill px-7 py-2.5 rounded-full text-sm font-bold cursor-pointer">
+        Lanjut →
+      </button>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       FOOTER
+       ===================================================================== -->
+  <footer class="border-t border-slate-200/80 bg-white py-8 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-display text-lg text-slate-950"><span class="text-[#18B946]">.</span>AJARMIKRO</span>
+        <span>•</span>
+        <span>Asisten Penyusun Modul Ajar &amp; Micro-Teaching</span>
+      </div>
+      <p>Selaras Permendikbudristek No. 12/2024, KepKa BSKAP No. 046/H/KR/2025 &amp; Katalog SIBI Kemendikdasmen</p>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       JAVASCRIPT LOGIC (CURRICULUM DATA, PRESETS, MATERI, PDF & PPTX)
+       ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. DATA KURIKULUM (PERMENDIKBUDRISTEK 12/2024, BSKAP 046/2025 & SIBI)
+    // -----------------------------------------------------------------------
+    const permendikbudStructure = {
+      "SD - Fase A (Kelas 1-2)": { jenjang: "SD/MI", jpMenit: 35, minggu: 36, intraDefault: "144–252 JP/thn", p5Default: "36–72 JP/thn" },
+      "SD - Fase B (Kelas 3-4)": { jenjang: "SD/MI", jpMenit: 35, minggu: 36, intraDefault: "144–216 JP/thn", p5Default: "36 JP/thn" },
+      "SD - Fase C (Kelas 5-6)": { jenjang: "SD/MI", jpMenit: 35, minggu: "32–36", intraDefault: "160–216 JP/thn", p5Default: "32–36 JP/thn" },
+      "SMP - Fase D (Kelas 7-9)": { jenjang: "SMP/MTs", jpMenit: 40, minggu: "32–36", intraDefault: "72–180 JP/thn", p5Default: "32–36 JP/thn" },
+      "SMA/SMK - Fase E (Kelas 10)": { jenjang: "SMA/MA/SMK", jpMenit: 45, minggu: 36, intraDefault: "72–288 JP/thn", p5Default: "18–144 JP/thn" },
+      "SMA/SMK - Fase F (Kelas 11-12)": { jenjang: "SMA/MA/SMK", jpMenit: 45, minggu: "32–36", intraDefault: "96–180 JP/thn", p5Default: "16–36 JP/thn" }
+    };
+
+    // Katalog Buku Teks Utama Resmi SIBI Kemendikdasmen (buku.kemendikdasmen.go.id)
+    const sibiBookCatalog = {
+      "Matematika": [
+        {
+          id: "mtk-smp-7",
+          title: "Matematika untuk SMP/MTs Kelas VII",
+          authors: "Dicky Susanto, Savitri Sihombing, dkk.",
+          publisher: "Pusat Perbukuan, Kemendikdasmen • ISBN 978-602-244-883-9",
+          url: "https://buku.kemendikdasmen.go.id/katalog/Matematika-untuk-SMPMTs-Kelas-VII",
+          chapters: [
+            {
+              judul: "Bab 4: Bentuk Aljabar & Persamaan Linear Satu Variabel",
+              pemantik: "Jika 3 buku tulis dan 1 pulpen seharga Rp5.000 berjumlah Rp20.000, bagaimana cara menentukan harga 1 buku tulis?",
+              uraian: "Mengacu pada Buku Siswa Matematika SMP/MTs Kelas VII (SIBI Kemendikdasmen), bentuk aljabar digunakan untuk memodelkan hubungan kuantitas menggunakan variabel, koefisien, dan konstanta. Persamaan Linear Satu Variabel (PLSV) berbentuk ax + b = c (a ≠ 0) diselesaikan dengan prinsip kesetaraan ruas kiri dan kanan.",
+              poin: "Unsur Aljabar: Memahami variabel, koefisien, konstanta, dan suku sejenis.\nSifat Operasi: Menerapkan sifat komutatif, asosiatif, dan distributif pada bentuk aljabar.\nPemodelan PLSV: Mengubah persoalan kontekstual ke kalimat matematika terbuka.\nKesetaraan Ruas: Melakukan operasi yang sama pada kedua ruas untuk mencari nilai variabel.",
+              contoh: "Contoh (Adaptasi Buku SIBI Kelas VII): Harga 3 paket alat tulis ditambah ongkos kirim Rp5.000 adalah Rp20.000.\nModel: 3x + 5.000 = 20.000\nPenyelesaian: 3x = 15.000 -> x = 5.000.\nJadi harga 1 paket alat tulis adalah Rp5.000.",
+              glosarium: "Variabel: Simbol huruf yang mewakili suatu nilai yang belum diketahui.\nKoefisien: Bilangan pengali di depan variabel.\nSuku Sejenis: Suku yang memiliki variabel dan pangkat variabel yang sama."
+            },
+            {
+              judul: "Bab 1: Bilangan Bulat & Operasi Hitungnya",
+              pemantik: "Jika suhu di puncak gunung adalah -4°C pada pagi hari lalu naik 11°C pada siang hari, berapakah suhunya sekarang?",
+              uraian: "Berdasarkan Buku Matematika SMP/MTs Kelas VII (SIBI Kemendikdasmen), bilangan bulat mencakup bilangan bulat negatif, nol, dan bilangan bulat positif. Pemahaman garis bilangan dan urutan operasi hitung sangat penting untuk memodelkan fenomena suhu, ketinggian, dan transaksi keuangan.",
+              poin: "Garis Bilangan: Semakin ke kanan nilai bilangan bulat semakin besar.\nPenjumlahan & Pengurangan: Mengurangi bilangan negatif sama dengan menjumlahkan lawannya.\nPerkalian & Pembagian: Dua tanda sama menghasilkan positif, dua tanda berbeda menghasilkan negatif.\nFaktor & Kelipatan: Penggunaan FPB dan KPK dalam masalah penjadwalan dan pembagian adil.",
+              contoh: "Contoh: Sebuah kapal selam berada di kedalaman 120 m di bawah permukaan laut (-120 m), lalu naik 45 m.\nPosisi akhir: -120 + 45 = -75 m (75 m di bawah permukaan laut).",
+              glosarium: "Bilangan Bulat: Himpunan bilangan negatif, nol, dan positif tanpa pecahan.\nFaktor Persekutuan Terbesar (FPB): Bilangan bulat positif terbesar yang membagi habis dua bilangan atau lebih."
+            }
+          ]
+        },
+        {
+          id: "mtk-sd-5",
+          title: "Matematika untuk SD/MI Kelas V",
+          authors: "Meita Fitrianawati, Ika Surtiani, Afit Istiandaru",
+          publisher: "Pusat Perbukuan, Kemendikdasmen • ISBN 978-602-427-916-5",
+          url: "https://buku.kemendikdasmen.go.id/katalog/matematika-untuk-sdmi-kelas-v",
+          chapters: [
+            {
+              judul: "Bab 3: Bilangan Pecahan & Operasinya",
+              pemantik: "Jika 1 loyang pizza dibagi 8 potong dan kamu memakan 3 potong, bagaimana menuliskannya dalam pecahan?",
+              uraian: "Mengacu pada Buku Matematika SD/MI Kelas V (SIBI Kemendikdasmen), pecahan menyatakan bagian dari keseluruhan. Peserta didik mempelajari perbandingan pecahan, pecahan senilai, serta penjumlahan dan pengurangan pecahan berpenyebut berbeda dengan menyamakan penyebut (KPK).",
+              poin: "Pecahan Senilai: Diperoleh dengan mengalikan atau membagi pembilang dan penyebut dengan bilangan sama.\nMenyamakan Penyebut: Menggunakan KPK dari penyebut sebelum menjumlahkan/mengurangkan.\nPecahan Campuran: Mengubah pecahan campuran ke pecahan biasa agar operasi hitung lebih mudah.",
+              contoh: "Contoh: Ibu memiliki 1/2 kg tepung dan membeli lagi 1/4 kg.\nTotal tepung = 1/2 + 1/4 = 2/4 + 1/4 = 3/4 kg.",
+              glosarium: "Pembilang: Angka di bagian atas pecahan yang menunjukkan jumlah bagian yang diambil.\nPenyebut: Angka di bagian bawah pecahan yang menunjukkan total bagian sama besar."
+            }
+          ]
+        }
+      ],
+      "IPAS/IPA": [
+        {
+          id: "ipa-smp-7-rev",
+          title: "Ilmu Pengetahuan Alam untuk SMP/MTs Kelas VII (Edisi Revisi)",
+          authors: "Victoriani Inabuy, Cece Sutia, Okky Fajar Tri Maryana, dkk.",
+          publisher: "Pusat Kurikulum dan Perbukuan • ISBN 978-623-118-457-3",
+          url: "https://buku.kemendikdasmen.go.id/katalog/ilmu-pengetahuan-alam-untuk-smp-mts-kelas-vii-edisi-revisi",
+          chapters: [
+            {
+              judul: "Bab 2: Zat dan Perubahannya (Wujud Zat & Perubahan Fisika-Kimia)",
+              pemantik: "Mengapa es yang mencair bisa dibekukan kembali, sedangkan kertas yang dibakar menjadi abu tidak bisa kembali menjadi kertas?",
+              uraian: "Mengacu pada Buku IPA SMP/MTs Kelas VII Edisi Revisi (SIBI Kemendikdasmen), materi tersusun atas partikel-partikel yang berbeda kerapatannya pada wujud padat, cair, dan gas. Perubahan zat dibedakan menjadi perubahan fisika (tidak menghasilkan zat baru) dan perubahan kimia (menghasilkan zat baru dengan sifat berbeda).",
+              poin: "Model Partikel: Partikel padat rapat & teratur, cair agak renggang & mengalir, gas sangat renggang & bergerak bebas.\nPerubahan Wujud: Mencair, membeku, menguap, mengembun, menyublim, dan mengkristal.\nPerubahan Fisika: Hanya mengubah wujud/bentuk tanpa mengubah susunan kimia zat.\nPerubahan Kimia: Ditandai perubahan warna, muncul gas, endapan, atau perubahan suhu.",
+              contoh: "Contoh Penerapan: (1) Fisika: Gula larut dalam air teh, es batu meleleh. (2) Kimia: Besi berkarat, nasi menjadi basi, proses fotosintesis pada tumbuhan.",
+              glosarium: "Massa Jenis: Perbandingan massa benda terhadap volumenya (ρ = m/V).\nSublimasi: Perubahan wujud langsung dari padat menjadi gas (misal kapur barus)."
+            },
+            {
+              judul: "Bab 5: Klasifikasi Makhluk Hidup & Ekosistem",
+              pemantik: "Mengapa para ilmuwan mengelompokkan jutaan jenis makhluk hidup di bumi ke dalam kelompok-kelompok tertentu?",
+              uraian: "Dalam Buku IPA SMP/MTs Kelas VII Edisi Revisi (SIBI), makhluk hidup memiliki ciri khas seperti bernapas, bergerak, tumbuh, berkembang biak, dan peka terhadap rangsang. Klasifikasi dilakukan menggunakan kunci determinasi/dikotomi untuk memudahkan pengenalan keanekaragaman hayati.",
+              poin: "Ciri Makhluk Hidup: Respirasi, nutrisi, ekskresi, iritabilitas, pertumbuhan, dan reproduksi.\nKunci Dikotomi: Pengelompokan bertahap berdasarkan dua sifat yang berlawanan.\nTaksonomi: Urutan Kingdom -> Filum/Divisi -> Kelas -> Ordo -> Famili -> Genus -> Spesies.",
+              contoh: "Studi Kasus: Mengidentifikasi 5 jenis daun di halaman sekolah berdasarkan bentuk tulang daun (menyirip, menjari, sejajar) menggunakan tabel kunci dikotomi sederhana.",
+              glosarium: "Kunci Dikotomi: Panduan identifikasi makhluk hidup dengan dua pilihan ciri berlawanan.\nTakson: Tingkatan kelompok dalam sistem klasifikasi makhluk hidup."
+            }
+          ]
+        },
+        {
+          id: "ipas-sd-6-rev",
+          title: "Ilmu Pengetahuan Alam dan Sosial untuk SD/MI Kelas VI (Edisi Revisi)",
+          authors: "Amalia Fitri, Ati Haviati Oktora, Ekatannia Tresnasari, dkk.",
+          publisher: "Pusat Perbukuan, Kemendikdasmen • 2025",
+          url: "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+          chapters: [
+            {
+              judul: "Bab 1: Bagaimana Tubuh Kita Bergerak? (Rangka, Sendi & Otot)",
+              pemantik: "Bagaimana tangan kita bisa menekuk saat menulis dan melurus saat mengambil buku?",
+              uraian: "Berdasarkan Buku IPAS SD/MI Kelas VI Edisi Revisi 2025 (SIBI Kemendikdasmen), sistem gerak manusia bekerja berkat kerja sama antara tulang (rangka sebagai alat gerak pasif), sendi (penghubung antartulang), otot (alat gerak aktif), dan sistem saraf sebagai pusat pengendali gerak.",
+              poin: "Fungsi Rangka: Memberi bentuk tubuh, melindungi organ vital, dan tempat melekatnya otot.\nJenis Sendi: Sendi engsel (siku/lutut), sendi peluru (bahu/pinggul), sendi putar (leher), sendi pelana (ibu jari).\nSistem Saraf: Menerima rangsangan dan mengirimkan perintah gerak ke otot.\nKesehatan Gerak: Menjaga postur duduk tegak, asupan kalsium/vitamin D, dan olahraga teratur.",
+              contoh: "Aktivitas Konkret: Siswa mempraktikkan gerak siku (sendi engsel 1 arah) dibandingkan gerak bahu (sendi peluru segala arah) dan mencatat perbedaannya di LKPD.",
+              glosarium: "Sendi: Bagian tubuh tempat bertemunya dua tulang atau lebih sehingga memungkinkan gerakan.\nOtot: Jaringan tubuh yang berkontraksi dan berelaksasi untuk menggerakkan tulang."
+            }
+          ]
+        }
+      ],
+      "Bahasa Indonesia": [
+        {
+          id: "bindo-smp-7-rev",
+          title: "Bahasa Indonesia untuk SMP/MTs Kelas VII (Edisi Revisi)",
+          authors: "Rakhma Subarna, Sofie Dewayani, C. Erni Setyowati",
+          publisher: "Pusat Kurikulum dan Perbukuan • ISBN 978-623-118-511-2",
+          url: "https://buku.kemendikdasmen.go.id/katalog/panduan-guru-bahasa-indonesia-untuk-smp-mts-kelas-vii-edisi-revisi",
+          chapters: [
+            {
+              judul: "Bab 1: Jelajah Nusantara (Teks Deskripsi)",
+              pemantik: "Bagaimana cara penulis membuat pembaca seolah-olah ikut melihat dan merasakan keindahan sebuah tempat wisata?",
+              uraian: "Mengacu pada Buku Bahasa Indonesia SMP/MTs Kelas VII Edisi Revisi (SIBI Kemendikdasmen), teks deskripsi melukiskan suatu objek, tempat, atau peristiwa secara rinci dengan melibatkan pancaindra sehingga pembaca dapat membayangkan objek tersebut secara nyata.",
+              poin: "Struktur Teks: Identifikasi (gambaran umum objek), Deskripsi Bagian (rincian), dan Simpulan/Kesan.\nKalimat Perincian: Menguraikan gambaran umum menjadi detail spesifik.\nMajas Personifikasi: Mengumpamakan benda mati seolah memiliki sifat seperti manusia.\nPenerapan Ejaan: Penggunaan huruf kapital dan kata depan 'di' vs awalan 'di-'.",
+              contoh: "Contoh Paragraf: 'Angin pagi di Pantai Pangandaran menyapa lembut wajah pengunjung (personifikasi). Pasir putihnya berkilau terkena sinar mentari pagi.'",
+              glosarium: "Teks Deskripsi: Teks yang menggambarkan objek secara konkret melalui pencerapan pancaindra.\nPersonifikasi: Gaya bahasa yang memberi sifat manusia pada benda mati."
+            }
+          ]
+        },
+        {
+          id: "bindo-sd-6-rev",
+          title: "Bahasa Indonesia: Anak-Anak yang Mengubah Dunia SD/MI Kelas VI (Edisi Revisi)",
+          authors: "Ade Kumalasari, Latifah",
+          publisher: "Pusat Perbukuan, Kemendikdasmen • 2025 • ISBN 978-634-00-2617-7",
+          url: "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+          chapters: [
+            {
+              judul: "Bab 4: Jeda untuk Iklim (Teks Eksplanasi Ilmiah)",
+              pemantik: "Mengapa suhu bumi terasa makin panas dan bagaimana kita bisa menjelaskannya secara runtut dalam tulisan?",
+              uraian: "Sesuai Buku Bahasa Indonesia SD/MI Kelas VI Edisi Revisi 2025 (SIBI Kemendikdasmen), teks eksplanasi ilmiah menyajikan informasi faktual mengenai proses sebab-akibat terjadinya suatu fenomena alam atau lingkungan seperti krisis iklim, lengkap dengan ide pokok dan infografik pendukung.",
+              poin: "Pernyataan Umum: Mengenalkan fenomena yang dibahas secara objektif.\nDeretan Penjelas: Rangkaian fakta sebab-akibat yang disusun kronologis.\nKesimpulan/Interpretasi: Ajakan atau ringkasan dampak fenomena.\nMenemukan Ide Pokok: Mengenali kalimat utama pada awal atau akhir paragraf.",
+              contoh: "Contoh: Peningkatan gas rumah kaca memerangkap panas matahari di atmosfer, sehingga suhu rata-rata permukaan bumi meningkat dan memicu perubahan cuaca ekstrem.",
+              glosarium: "Eksplanasi: Teks yang menjelaskan proses 'mengapa' dan 'bagaimana' suatu peristiwa terjadi.\nKrisis Iklim: Perubahan pola cuaca dan suhu bumi jangka panjang akibat aktivitas manusia."
+            }
+          ]
+        }
+      ],
+      "Informatika": [
+        {
+          id: "inf-sma-10",
+          title: "Informatika untuk SMA/MA Kelas X & XI (Edisi Revisi)",
+          authors: "Mushthofa, Wahyono, Auzi Asfarian, dkk.",
+          publisher: "Pusat Perbukuan, Kemendikdasmen",
+          url: "https://buku.kemendikdasmen.go.id/katalog/informatika-untuk-smama-kelas-xi-edisi-revisi",
+          chapters: [
+            {
+              judul: "Bab 2: Berpikir Komputasional (Pencarian, Pengurutan, Tumpukan & Antrean)",
+              pemantik: "Bagaimana aplikasi e-commerce menemukan barang yang kamu cari dari jutaan produk dalam waktu kurang dari satu detik?",
+              uraian: "Mengacu pada Buku Informatika SMA/MA (SIBI Kemendikdasmen), Berpikir Komputasional melatih penyelesaian masalah secara efisien melalui empat fondasi (dekomposisi, pola, abstraksi, algoritma) serta struktur data dasar seperti pencarian (searching), pengurutan (sorting), tumpukan (stack), dan antrean (queue).",
+              poin: "Dekomposisi & Abstraksi: Memecah persoalan kompleks dan menyaring detail relevan.\nSearching (Pencarian): Membandingkan pencarian linear dan biner pada data terurut.\nSorting (Pengurutan): Menyusun data menaik/menurun (Bubble/Insertion/Selection Sort).\nStack (LIFO) vs Queue (FIFO): Prinsip tumpukan piring (terakhir masuk pertama keluar) vs antrean kasir (pertama masuk pertama keluar).",
+              contoh: "Studi Kasus Unplugged: Siswa mengurutkan 6 kartu angka acak menggunakan metode Insertion Sort dan mencatat jumlah perbandingan yang dibutuhkan.",
+              glosarium: "LIFO (Last In First Out): Elemen yang terakhir masuk adalah yang pertama keluar (Stack).\nFIFO (First In First Out): Elemen yang pertama masuk adalah yang pertama keluar (Queue)."
+            }
+          ]
+        }
+      ],
+      "IPS": [
+        {
+          id: "ips-smp-9-rev",
+          title: "Ilmu Pengetahuan Sosial untuk SMP/MTs Kelas IX (Edisi Revisi)",
+          authors: "Nurul Ratnawati, Bayu Kurniawan, Yeni Fitriani Agus, Purnomo",
+          publisher: "Pusat Perbukuan, Kemendikdasmen • 2026",
+          url: "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+          chapters: [
+            {
+              judul: "Tema 1: Manusia dan Perubahan Sosial di Era Digital",
+              pemantik: "Bagaimana perubahan cara berbelanja dari pasar tradisional ke lokapasar (marketplace) memengaruhi interaksi sosial masyarakat?",
+              uraian: "Mengacu pada Buku IPS SMP/MTs Edisi Revisi (SIBI Kemendikdasmen), perubahan sosial adalah transformasi pada lembaga, nilai, pola perilaku, dan interaksi masyarakat yang dipicu oleh faktor internal (penemuan baru, dinamika penduduk) maupun eksternal (globalisasi, perkembangan teknologi digital).",
+              poin: "Bentuk Perubahan: Evolusi (lambat) vs Revolusi (cepat), serta direncanakan vs tidak direncanakan.\nFaktor Pendorong: Kemajuan IPTEK, keterbukaan masyarakat, dan pendidikan.\nDampak Globalisasi: Memperluas akses ekonomi & informasi sekaligus tantangan pelestarian kearifan lokal.\nKearifan Lokal: Nilai budaya daerah yang menjadi benteng identitas bangsa.",
+              contoh: "Studi Kasus: UMKM kerajinan bambu di Jawa Barat memanfaatkan media sosial untuk memasarkan produk hingga mancanegara tanpa meninggalkan teknik tradisional.",
+              glosarium: "Perubahan Sosial: Pergeseran struktur, nilai, dan pola perilaku dalam masyarakat.\nGlobalisasi: Proses integrasi internasional akibat pertukaran informasi, ekonomi, dan budaya."
+            }
+          ]
+        }
+      ],
+      "Pendidikan Pancasila": [
+        {
+          id: "pp-smp-8",
+          title: "Pendidikan Pancasila untuk SMP/MTs Kelas VIII",
+          authors: "Muhammad Sapei, Trezadigjaya, Prayogo",
+          publisher: "Pusat Perbukuan, Kemendikdasmen",
+          url: "https://buku.kemendikdasmen.go.id/katalog/pendidikan-pancasila-untuk-smpmts-kelas-viii",
+          chapters: [
+            {
+              judul: "Bab 1: Pancasila dalam Kehidupan Bangsaku",
+              pemantik: "Bagaimana wujud nyata pengamalan Pancasila saat terjadi perbedaan pendapat dalam rapat kelas?",
+              uraian: "Berdasarkan Buku Pendidikan Pancasila SMP/MTs Kelas VIII (SIBI Kemendikdasmen), Pancasila berkedudukan sebagai dasar negara, pandangan hidup bangsa, dan ideologi negara. Nilai-nilai ketuhanan, kemanusiaan, persatuan, musyawarah, dan keadilan sosial harus diaktualisasikan di lingkungan keluarga, sekolah, dan masyarakat.",
+              poin: "Dasar Negara: Sumber dari segala sumber hukum dan penyelenggaraan pemerintahan RI.\nPandangan Hidup: Pedoman bersikap dan bertindak warga negara sehari-hari.\nIdeologi Terbuka: Nilai dasarnya tetap, namun operasionalnya dinamis mengikuti perkembangan zaman.\nPraktik di Sekolah: Musyawarah mufakat, anti-perundungan, dan menghargai keberagaman teman.",
+              contoh: "Contoh Nyata: Pemilihan ketua kelas secara musyawarah mufakat dan pembagian tugas piket secara adil tanpa membedakan latar belakang suku maupun agama.",
+              glosarium: "Ideologi Negara: Sistem nilai dasar yang menjadi cita-cita dan arah kehidupan berbangsa.\nMusyawarah: Pembahasan bersama untuk mencapai keputusan mufakat."
+            }
+          ]
+        }
+      ]
+    };
+
+    const curriculumData = {
+      "Matematika": [
+        {
+          elemen: "Bilangan",
+          cp: "Peserta didik dapat membaca, menulis, dan membandingkan bilangan bulat, bilangan rasional, serta menerapkan operasi aritmetika pada bilangan real untuk menyelesaikan masalah kontekstual."
+        },
+        {
+          elemen: "Aljabar",
+          cp: "Peserta didik dapat menyelesaikan persamaan dan pertidaksamaan linear satu variabel, serta menyajikan, menganalisis, dan menyelesaikan masalah menggunakan relasi dan fungsi linear."
+        },
+        {
+          elemen: "Geometri",
+          cp: "Peserta didik dapat menjelaskan sifat-sifat kekongruenan dan kesebangunan pada segitiga dan segiempat, serta menggunakannya untuk menyelesaikan masalah pengukuran."
+        }
+      ],
+      "Bahasa Indonesia": [
+        {
+          elemen: "Membaca dan Memirsa",
+          cp: "Peserta didik mampu menganalisis informasi berupa gagasan, pikiran, perasaan, pandangan, arahan atau pesan yang akurat dari berbagai tipe teks (eksplanasi, deskripsi, narasi) dalam bentuk visual dan audiovisual."
+        },
+        {
+          elemen: "Menulis",
+          cp: "Peserta didik mampu menulis gagasan, pikiran, pandangan, arahan atau pesan tertulis untuk berbagai tujuan secara logis, kritis, dan kreatif dengan memperhatikan struktur kebahasaan."
+        }
+      ],
+      "IPAS/IPA": [
+        {
+          elemen: "Pemahaman IPAS / Sains",
+          cp: "Peserta didik mampu menganalisis sistem organ pada manusia (pencernaan, peredaran darah, pernapasan) serta keterkaitannya dengan upaya menjaga kesehatan diri dan lingkungan."
+        },
+        {
+          elemen: "Keterampilan Proses",
+          cp: "Peserta didik mampu mengamati fenomena alam, merumuskan pertanyaan ilmiah, merencanakan penyelidikan sederhana, dan mengomunikasikan hasil pengamatan secara sistematis."
+        }
+      ],
+      "Informatika": [
+        {
+          elemen: "Berpikir Komputasional",
+          cp: "Peserta didik mampu menerapkan strategi algoritmik standar (dekomposisi, pengenalan pola, abstraksi, algoritma) untuk menghasilkan solusi efisien dari persoalan sehari-hari."
+        },
+        {
+          elemen: "Literasi Digital",
+          cp: "Peserta didik mampu memanfaatkan teknologi informasi secara aman, etis, dan produktif, serta mengevaluasi kredibilitas informasi digital di media sosial."
+        }
+      ],
+      "IPS": [
+        {
+          elemen: "Pemahaman Konsep",
+          cp: "Peserta didik mampu memahami kondisi geografis Indonesia, interaksi sosial dalam masyarakat, serta keberagaman wilayah dan pengaruhnya terhadap aktivitas ekonomi dan budaya."
+        },
+        {
+          elemen: "Keterampilan Proses",
+          cp: "Peserta didik mampu mengamati fenomena sosial di lingkungan sekitar, mengumpulkan informasi, menganalisis sebab-akibat, serta mengomunikasikan hasil secara kolaboratif."
+        }
+      ],
+      "Pendidikan Pancasila": [
+        {
+          elemen: "Pancasila & Bhinneka Tunggal Ika",
+          cp: "Peserta didik mampu mengidentifikasi nilai-nilai Pancasila dalam kehidupan bermasyarakat serta menghargai keberagaman suku, agama, ras, dan antargolongan dalam bingkai NKRI."
+        }
+      ]
+    };
+
+    const tpSuggestions = {
+      "Matematika": [
+        "Peserta didik mampu memodelkan permasalahan kontekstual sehari-hari ke dalam bentuk Persamaan Linear Satu Variabel (PLSV) dengan tepat.",
+        "Peserta didik mampu menentukan himpunan penyelesaian PLSV menggunakan prinsip kesetaraan kedua ruas secara sistematis."
+      ],
+      "Bahasa Indonesia": [
+        "Peserta didik mampu mengidentifikasi struktur teks eksplanasi (pernyataan umum, deretan penjelas, interpretasi) secara akurat.",
+        "Peserta didik mampu menuliskan kembali ide pokok paragraf dari teks bacaan dengan bahasa yang runtut."
+      ],
+      "IPAS/IPA": [
+        "Peserta didik mampu mengurutkan organ-organ sistem pencernaan manusia beserta fungsi enzim yang bekerja di dalamnya.",
+        "Peserta didik mampu menyusun rekomendasi pola makan bergizi seimbang berdasarkan analisis kebutuhan nutrisi harian."
+      ],
+      "Informatika": [
+        "Peserta didik mampu menguraikan masalah sehari-hari menggunakan tahapan dekomposisi dan algoritma terstruktur.",
+        "Peserta didik mampu merancang diagram alir (flowchart) sederhana untuk menyelesaikan studi kasus yang diberikan."
+      ],
+      "IPS": [
+        "Peserta didik mampu menjelaskan bentuk-bentuk interaksi sosial asosiatif dan disosiatif di lingkungan masyarakat.",
+        "Peserta didik mampu menganalisis pengaruh kondisi geografis terhadap keberagaman aktivitas ekonomi antarwilayah."
+      ],
+      "Pendidikan Pancasila": [
+        "Peserta didik mampu memberikan contoh nyata penerapan sila-sila Pancasila di lingkungan sekolah dan keluarga.",
+        "Peserta didik mampu menunjukkan sikap toleransi dalam kerja kelompok yang beragam."
+      ]
+    };
+
+    const profilOptions = [
+      "Beriman, Bertakwa & Berakhlak Mulia",
+      "Berkebinekaan Global",
+      "Bergotong Royong",
+      "Mandiri",
+      "Bernalar Kritis",
+      "Kreatif"
+    ];
+
+    const presetsByCard = {
+      matematika: {
+        guru: "Siti Rahmawati, S.Pd.",
+        sekolah: "SMP Negeri 5 Bandung",
+        fase: "SMP - Fase D (Kelas 7-9)",
+        mapel: "Matematika",
+        cpIndex: 1,
+        materi: "Persamaan Linear Satu Variabel (PLSV)",
+        referensiBuku: "Matematika untuk SMP/MTs Kelas VII — Dicky Susanto dkk. (Pusat Perbukuan, Kemendikdasmen)",
+        linkBukuSibi: "https://buku.kemendikdasmen.go.id/katalog/Matematika-untuk-SMPMTs-Kelas-VII",
+        pemantik: "Jika 3 buku tulis dan 1 pulpen seharga Rp5.000 berjumlah Rp20.000, bagaimana cara menentukan harga 1 buku tulis?",
+        uraianMateri: "Persamaan Linear Satu Variabel (PLSV) adalah kalimat terbuka yang dihubungkan dengan tanda sama dengan (=) dan hanya memiliki satu variabel berpangkat satu. Bentuk umumnya adalah ax + b = c, dengan a ≠ 0. Penyelesaian PLSV dilakukan dengan menjaga kesetaraan kedua ruas menggunakan operasi penjumlahan, pengurangan, perkalian, atau pembagian yang sama.",
+        poinKonsep: "Bentuk Umum: ax + b = c dengan a, b, c bilangan real dan a ≠ 0.\nPrinsip Kesetaraan: Operasi yang dilakukan pada ruas kiri harus sama dengan ruas kanan.\nVariabel & Konstanta: Memisahkan suku bervariabel di satu ruas dan konstanta di ruas lainnya.\nVerifikasi Solusi: Substitusi kembali nilai variabel untuk membuktikan kebenaran persamaan.",
+        contohKonkret: "Contoh Soal: Rina membeli 3 buku tulis yang sama dan 1 pulpen seharga Rp5.000 dengan total bayar Rp20.000.\nModel Matematika: 3x + 5.000 = 20.000\nLangkah: 3x = 20.000 - 5.000 -> 3x = 15.000 -> x = 5.000.\nJadi, harga 1 buku tulis adalah Rp5.000.",
+        glosarium: "Variabel: Simbol huruf (misal x) yang mewakili nilai yang belum diketahui.\nKoefisien: Bilangan yang berada di depan variabel.\nKonstanta: Bilangan tetap yang tidak memuat variabel.",
+        model: "Problem Based Learning (PBL)",
+        media: "Buku Teks Utama SIBI, Kartu Masalah Kontekstual, LKPD, Slide Interaktif"
+      },
+      ipa: {
+        guru: "Dr. Nisa Maharani, S.Si.",
+        sekolah: "SMP Negeri 8 Jakarta",
+        fase: "SMP - Fase D (Kelas 7-9)",
+        mapel: "IPAS/IPA",
+        cpIndex: 0,
+        materi: "Zat dan Perubahannya (Wujud Zat & Perubahan Fisika-Kimia)",
+        referensiBuku: "Ilmu Pengetahuan Alam untuk SMP/MTs Kelas VII (Edisi Revisi) — Pusat Kurikulum & Perbukuan Kemendikdasmen",
+        linkBukuSibi: "https://buku.kemendikdasmen.go.id/katalog/ilmu-pengetahuan-alam-untuk-smp-mts-kelas-vii-edisi-revisi",
+        pemantik: "Mengapa es yang mencair bisa dibekukan kembali, sedangkan kertas yang dibakar menjadi abu tidak bisa kembali menjadi kertas?",
+        uraianMateri: "Mengacu pada Buku IPA SMP/MTs Kelas VII Edisi Revisi (SIBI Kemendikdasmen), materi tersusun atas partikel-partikel yang berbeda kerapatannya pada wujud padat, cair, dan gas. Perubahan zat dibedakan menjadi perubahan fisika (tidak menghasilkan zat baru) dan perubahan kimia (menghasilkan zat baru dengan sifat berbeda).",
+        poinKonsep: "Model Partikel: Partikel padat rapat & teratur, cair agak renggang, gas bergerak bebas.\nPerubahan Wujud: Mencair, membeku, menguap, mengembun, menyublim, dan mengkristal.\nPerubahan Fisika: Hanya mengubah wujud/bentuk tanpa mengubah susunan kimia zat.\nPerubahan Kimia: Ditandai perubahan warna, muncul gas, endapan, atau perubahan suhu.",
+        contohKonkret: "Contoh Penerapan: (1) Fisika: Gula larut dalam air teh, es batu meleleh. (2) Kimia: Besi berkarat, nasi menjadi basi, proses fotosintesis pada tumbuhan.",
+        glosarium: "Massa Jenis: Perbandingan massa benda terhadap volumenya (ρ = m/V).\nSublimasi: Perubahan wujud langsung dari padat menjadi gas (misal kapur barus).",
+        model: "Inquiry Learning",
+        media: "Buku IPA SIBI Kelas VII Edisi Revisi, Kartu Eksperimen Zat, LKPD Sains, Proyektor"
+      },
+      bindo: {
+        guru: "Budi Santoso, M.Pd.",
+        sekolah: "SD Negeri 2 Yogyakarta",
+        fase: "SD - Fase C (Kelas 5-6)",
+        mapel: "Bahasa Indonesia",
+        cpIndex: 0,
+        materi: "Jeda untuk Iklim (Teks Eksplanasi Ilmiah & Ide Pokok)",
+        referensiBuku: "Bahasa Indonesia: Anak-Anak yang Mengubah Dunia SD/MI Kelas VI (Edisi Revisi 2025) — SIBI Kemendikdasmen",
+        linkBukuSibi: "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+        pemantik: "Mengapa suhu bumi terasa makin panas dan bagaimana cara menjelaskan sebab-akibatnya secara runtut?",
+        uraianMateri: "Sesuai Buku Bahasa Indonesia SD/MI Kelas VI Edisi Revisi 2025 (SIBI Kemendikdasmen), teks eksplanasi ilmiah menyajikan informasi faktual mengenai proses sebab-akibat terjadinya suatu fenomena alam atau lingkungan seperti krisis iklim, lengkap dengan ide pokok pada setiap paragraf.",
+        poinKonsep: "Pernyataan Umum: Gambaran awal mengenai fenomena yang dibahas.\nDeretan Penjelas: Urutan sebab-akibat proses terjadinya fenomena.\nInterpretasi: Kesimpulan atau pandangan penulis terhadap fenomena.\nIde Pokok: Gagasan inti paragraf yang didukung oleh kalimat penjelas.",
+        contohKonkret: "Contoh Paragraf: 'Peningkatan gas rumah kaca memerangkap panas matahari di atmosfer. Akibatnya suhu rata-rata permukaan bumi meningkat dan memicu cuaca ekstrem.'\nIde Pokok: Gas rumah kaca menyebabkan pemanasan suhu bumi.",
+        glosarium: "Eksplanasi: Penjelasan ilmiah tentang bagaimana dan mengapa sesuatu terjadi.\nIde Pokok: Gagasan utama yang menjadi inti pembahasan suatu paragraf.\nKonjungsi Kausalitas: Kata hubung sebab-akibat (karena, sehingga, akibatnya).",
+        model: "Discovery Learning",
+        media: "Buku Teks SIBI B. Indonesia Kelas VI Revisi, Artikel Fenomena Alam, LKPD"
+      },
+      informatika: {
+        guru: "Rizky Pratama, S.Kom.",
+        sekolah: "SMA Negeri 1 Malang",
+        fase: "SMA/SMK - Fase E (Kelas 10)",
+        mapel: "Informatika",
+        cpIndex: 0,
+        materi: "Berpikir Komputasional & Algoritma (Searching & Sorting)",
+        referensiBuku: "Informatika untuk SMA/MA (Edisi Revisi) — Pusat Perbukuan, Kemendikdasmen",
+        linkBukuSibi: "https://buku.kemendikdasmen.go.id/katalog/informatika-untuk-smama-kelas-xi-edisi-revisi",
+        pemantik: "Bagaimana aplikasi e-commerce menemukan barang yang kamu cari dari jutaan produk dalam waktu kurang dari satu detik?",
+        uraianMateri: "Mengacu pada Buku Informatika SMA/MA (SIBI Kemendikdasmen), Berpikir Komputasional adalah cara berpikir sistematis untuk memecahkan masalah kompleks melalui dekomposisi, pengenalan pola, abstraksi, dan algoritma pencarian (searching) serta pengurutan (sorting).",
+        poinKonsep: "Dekomposisi: Memecah masalah besar menjadi sub-masalah kecil yang mudah dikelola.\nPengenalan Pola: Menemukan kesamaan atau tren dari masalah yang pernah dihadapi.\nAbstraksi: Menyaring informasi penting dan mengabaikan detail yang tidak relevan.\nAlgoritma: Menyusun urutan langkah logis dan terstruktur untuk mencapai solusi.",
+        contohKonkret: "Studi Kasus Unplugged: Siswa mengurutkan 6 kartu angka acak menggunakan metode Insertion Sort dan membandingkan jumlah langkah dengan pencarian berurutan.",
+        glosarium: "Algoritma: Urutan langkah logis untuk menyelesaikan masalah.\nFlowchart: Diagram alir yang menggambarkan alur proses menggunakan simbol standar.\nLIFO/FIFO: Pola pengambilan data pada struktur Stack (tumpukan) dan Queue (antrean).",
+        model: "Problem Based Learning (PBL)",
+        media: "Buku Informatika SIBI, Kartu Algoritma Unplugged, LKPD Flowchart, Proyektor"
+      },
+      ips: {
+        guru: "Ratna Dewi, S.Pd.",
+        sekolah: "SMP Negeri 3 Surabaya",
+        fase: "SMP - Fase D (Kelas 7-9)",
+        mapel: "IPS",
+        cpIndex: 0,
+        materi: "Manusia, Interaksi Sosial & Perubahan Sosial di Era Digital",
+        referensiBuku: "Ilmu Pengetahuan Sosial untuk SMP/MTs Kelas IX (Edisi Revisi 2026) — Pusat Perbukuan, Kemendikdasmen",
+        linkBukuSibi: "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+        pemantik: "Bagaimana perubahan cara berbelanja dari pasar tradisional ke lokapasar (marketplace) memengaruhi interaksi sosial masyarakat?",
+        uraianMateri: "Mengacu pada Buku IPS SMP/MTs Edisi Revisi (SIBI Kemendikdasmen), perubahan sosial adalah transformasi pada lembaga, nilai, pola perilaku, dan interaksi masyarakat yang dipicu oleh faktor internal maupun eksternal seperti kemajuan teknologi digital dan globalisasi.",
+        poinKonsep: "Syarat Interaksi Sosial: Adanya kontak sosial dan komunikasi.\nBentuk Perubahan: Evolusi (lambat) vs Revolusi (cepat).\nDampak Globalisasi: Memperluas akses ekonomi & informasi sekaligus tantangan pelestarian budaya.\nKearifan Lokal: Nilai budaya daerah sebagai penguat identitas bangsa.",
+        contohKonkret: "Studi Kasus: UMKM kerajinan bambu memanfaatkan media sosial dan lokapasar untuk memasarkan produk hingga mancanegara tanpa meninggalkan kearifan lokal.",
+        glosarium: "Perubahan Sosial: Pergeseran struktur, nilai, dan pola perilaku dalam masyarakat.\nGlobalisasi: Proses integrasi internasional akibat pertukaran informasi, ekonomi, dan budaya.",
+        model: "Project Based Learning (PjBL)",
+        media: "Buku IPS SIBI Edisi Revisi, Globe/Peta Wilayah, Kartu Studi Kasus Sosial, LKPD"
+      }
+    };
+
+    let currentStep = 1;
+    let selectedCPIndex = 0;
+    let currentSlideIndex = 0;
+
+    // -----------------------------------------------------------------------
+    // 2. HELPER UTILITIES (ESCAPE HTML, TOAST & SMOOTH SCROLL)
+    // -----------------------------------------------------------------------
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+
+      const styles = {
+        success: "bg-emerald-950 text-emerald-50 border-emerald-500",
+        error: "bg-rose-950 text-rose-50 border-rose-500",
+        info: "bg-slate-900 text-slate-50 border-slate-600"
+      };
+      const icons = {
+        success: "✅",
+        error: "⚠️",
+        info: "ℹ️"
+      };
+
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 opacity-0 translate-y-2 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<span>${icons[type] || icons.info}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("opacity-0", "translate-y-2");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function scrollToWizard() {
+      const el = document.getElementById("wizard-section");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. WIZARD STEPPER & NAVIGATION
+    // -----------------------------------------------------------------------
+    const wizardSteps = [
+      { num: 1, title: "Identitas & CP", subtitle: "Regulasi & Elemen" },
+      { num: 2, title: "Tujuan & Materi", subtitle: "SIBI & Diferensiasi" },
+      { num: 3, title: "Skenario & Asesmen", subtitle: "Micro-Teaching" },
+      { num: 4, title: "Pratinjau & Ekspor", subtitle: "PDF A4 & PPTX" }
+    ];
+
+    function renderStepper() {
+      const container = document.getElementById("stepper-container");
+      if (!container) return;
+
+      container.innerHTML = wizardSteps
+        .map((step) => {
+          const isActive = step.num === currentStep;
+          const isCompleted = step.num < currentStep;
+          return `
+            <button type="button" onclick="goToStep(${step.num})" class="flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl border text-left transition cursor-pointer ${
+              isActive
+                ? "bg-emerald-50 border-[#18B946] shadow-xs"
+                : isCompleted
+                  ? "bg-slate-50 border-slate-200 hover:border-emerald-300"
+                  : "bg-white border-slate-200/80 hover:bg-slate-50"
+            }">
+              <span class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-xs font-extrabold border ${
+                isActive
+                  ? "bg-[#18B946] text-slate-950 border-slate-900"
+                  : isCompleted
+                    ? "bg-slate-900 text-white border-slate-900"
+                    : "bg-slate-100 text-slate-500 border-slate-300"
+              }">
+                ${isCompleted ? "✓" : step.num}
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(step.title)}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(step.subtitle)}</p>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function updateNavButtons() {
+      const prevBtn = document.getElementById("btn-prev");
+      const nextBtn = document.getElementById("btn-next");
+      if (prevBtn) {
+        prevBtn.style.visibility = currentStep === 1 ? "hidden" : "visible";
+      }
+      if (nextBtn) {
+        if (currentStep === 4) {
+          nextBtn.style.display = "none";
+        } else {
+          nextBtn.style.display = "inline-flex";
+          nextBtn.textContent = currentStep === 3 ? "Lihat Pratinjau Modul →" : "Lanjut →";
+        }
+      }
+    }
+
+    function goToStep(step) {
+      if (step < 1 || step > 4) return;
+      currentStep = step;
+
+      document.querySelectorAll(".wizard-panel").forEach((panel, idx) => {
+        if (idx + 1 === currentStep) {
+          panel.classList.remove("hidden");
+        } else {
+          panel.classList.add("hidden");
+        }
+      });
+
+      if (currentStep === 3) {
+        const kegInti = document.getElementById("kegInti");
+        if (kegInti && !kegInti.value.trim()) {
+          generateScenarioAuto();
+        }
+      }
+
+      if (currentStep === 4) {
+        renderPreviews();
+      }
+
+      renderStepper();
+      updateNavButtons();
+    }
+
+    function prevStep() {
+      if (currentStep > 1) {
+        goToStep(currentStep - 1);
+        scrollToWizard();
+      }
+    }
+
+    function nextStep() {
+      if (currentStep === 1) {
+        const guru = document.getElementById("guru").value.trim();
+        const sekolah = document.getElementById("sekolah").value.trim();
+        if (!guru || !sekolah) {
+          showToast("Mohon lengkapi Nama Penyusun dan Satuan Pendidikan terlebih dahulu.", "error");
+          return;
+        }
+      }
+      if (currentStep === 2) {
+        const tps = getTPValues();
+        const materi = document.getElementById("materiPokok").value.trim();
+        if (!tps.length || !materi) {
+          showToast("Mohon isi minimal 1 Tujuan Pembelajaran dan Topik Materi.", "error");
+          return;
+        }
+      }
+      if (currentStep < 4) {
+        goToStep(currentStep + 1);
+        scrollToWizard();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. FORM RENDERERS (CP, TP, PROFIL LULUSAN, REGULASI & KATALOG SIBI)
+    // -----------------------------------------------------------------------
+    function onCurriculumContextChange() {
+      updateCPList();
+      updateRegulasiInfo();
+      renderSibiBookSelector();
+    }
+
+    function updateRegulasiInfo() {
+      const box = document.getElementById("regulasi-info-box");
+      if (!box) return;
+      const fase = document.getElementById("fase").value;
+      const mapel = document.getElementById("mapel").value;
+      const info = permendikbudStructure[fase] || permendikbudStructure["SMP - Fase D (Kelas 7-9)"];
+
+      box.innerHTML = `
+        <div class="text-xs text-slate-700 leading-relaxed">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider">Permendikbudristek No. 12 Tahun 2024</span>
+            <span class="font-bold text-slate-900">Struktur Kurikulum ${escapeHtml(info.jenjang)}</span>
+          </div>
+          <p>
+            <strong>1 JP Resmi:</strong> ${info.jpMenit} menit (${info.minggu} minggu/thn) •
+            <strong>Intrakurikuler (${escapeHtml(mapel)}):</strong> ${info.intraDefault} •
+            <strong>Kokurikuler (P5):</strong> ${info.p5Default}
+          </p>
+        </div>
+        <div class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl shrink-0">
+          Prinsip: Fleksibel, Karakter &amp; Materi Esensial
+        </div>
+      `;
+    }
+
+    function renderSibiBookSelector() {
+      const bookSelect = document.getElementById("sibiBookSelect");
+      if (!bookSelect) return;
+      const mapel = document.getElementById("mapel").value;
+      const books = sibiBookCatalog[mapel] || sibiBookCatalog["Matematika"];
+
+      bookSelect.innerHTML = books
+        .map((b, idx) => `<option value="${idx}">${escapeHtml(b.title)}</option>`)
+        .join("");
+
+      updateSibiChapters();
+    }
+
+    function updateSibiChapters() {
+      const bookSelect = document.getElementById("sibiBookSelect");
+      const chapSelect = document.getElementById("sibiChapterSelect");
+      if (!bookSelect || !chapSelect) return;
+
+      const mapel = document.getElementById("mapel").value;
+      const books = sibiBookCatalog[mapel] || sibiBookCatalog["Matematika"];
+      const book = books[Number(bookSelect.value)] || books[0];
+      if (!book) return;
+
+      chapSelect.innerHTML = book.chapters
+        .map((c, idx) => `<option value="${idx}">${escapeHtml(c.judul)}</option>`)
+        .join("");
+    }
+
+    function applySibiChapter() {
+      const mapel = document.getElementById("mapel").value;
+      const books = sibiBookCatalog[mapel] || sibiBookCatalog["Matematika"];
+      const bookIdx = Number(document.getElementById("sibiBookSelect").value || 0);
+      const chapIdx = Number(document.getElementById("sibiChapterSelect").value || 0);
+      const book = books[bookIdx] || books[0];
+      const chap = book?.chapters?.[chapIdx];
+      if (!book || !chap) return;
+
+      document.getElementById("materiPokok").value = chap.judul;
+      document.getElementById("referensiBuku").value = `${book.title} — ${book.authors} (${book.publisher})`;
+      document.getElementById("linkBukuSibi").value = book.url;
+      document.getElementById("pertanyaanPemantik").value = chap.pemantik;
+      document.getElementById("uraianMateri").value = chap.uraian;
+      document.getElementById("poinKonsep").value = chap.poin;
+      document.getElementById("contohKonkret").value = chap.contoh;
+      document.getElementById("glosarium").value = chap.glosarium;
+      document.getElementById("mediaAlat").value = `Buku Teks Utama SIBI (${book.title}), LKPD Berdiferensiasi, Slide Presentasi`;
+
+      const sourcesBox = document.getElementById("sibi-sources-box");
+      if (sourcesBox) {
+        sourcesBox.classList.remove("hidden");
+        sourcesBox.innerHTML = `
+          <span class="font-bold text-emerald-900">✅ Sumber Buku Resmi SIBI dimuat:</span>
+          <a href="${escapeHtml(book.url)}" target="_blank" rel="noopener noreferrer" class="underline text-emerald-700 font-semibold ml-1">${escapeHtml(book.title)} ↗</a>
+          <span class="text-slate-500 ml-1">(${escapeHtml(book.publisher)})</span>
+        `;
+      }
+
+      generateScenarioAuto();
+      showToast(`Materi "${chap.judul}" berhasil dimuat dari Buku SIBI!`, "success");
+    }
+
+    // -----------------------------------------------------------------------
+    // 4B. PENARIK MATERI CERDAS DARI SIBI KEMENDIKDASMEN (GEMINI + GOOGLE SEARCH)
+    // -----------------------------------------------------------------------
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+          }
+          return response;
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    async function fetchMateriFromSibiAI() {
+      const queryInput = document.getElementById("sibiQueryInput").value.trim();
+      const mapel = document.getElementById("mapel").value;
+      const fase = document.getElementById("fase").value;
+      const topikFallback = document.getElementById("materiPokok").value.trim() || `Materi Esensial ${mapel}`;
+      const query = queryInput || `Buku Teks Kurikulum Merdeka ${mapel} ${fase} topik ${topikFallback} site:buku.kemendikdasmen.go.id`;
+
+      const btn = document.getElementById("btn-fetch-sibi");
+      const iconEl = document.getElementById("sibi-btn-icon");
+      const labelEl = document.getElementById("sibi-btn-label");
+      const sourcesBox = document.getElementById("sibi-sources-box");
+
+      btn.disabled = true;
+      btn.classList.add("opacity-70", "cursor-not-allowed");
+      iconEl.textContent = "⏳";
+      labelEl.textContent = "Menelusuri SIBI...";
+
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const systemPrompt = `Anda adalah asisten pakar Kurikulum Merdeka Indonesia yang mengacu pada Permendikbudristek Nomor 12 Tahun 2024 dan katalog resmi Buku Teks Utama SIBI Kemendikdasmen (https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka).
+Tugas Anda: Telusuri informasi buku/bab resmi SIBI Kemendikdasmen sesuai permintaan pengguna, lalu rangkum materi esensialnya dalam format JSON MURNI (tanpa teks tambahan di luar JSON) dengan tepat key berikut:
+{
+  "materiPokok": "Judul Bab / Topik Materi Esensial",
+  "referensiBuku": "Judul Resmi Buku Teks SIBI — Penulis (Pusat Perbukuan, Kemendikdasmen)",
+  "linkBukuSibi": "URL resmi buku di buku.kemendikdasmen.go.id (atau https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka)",
+  "pertanyaanPemantik": "1 pertanyaan pemantik kontekstual untuk siswa",
+  "uraianMateri": "Uraian materi inti yang akurat, ringkas (3-4 kalimat), sesuai isi buku teks utama",
+  "poinKonsep": ["Konsep 1: penjelasan singkat", "Konsep 2: penjelasan singkat", "Konsep 3: penjelasan singkat", "Konsep 4: penjelasan singkat"],
+  "contohKonkret": "Contoh soal/studi kasus penerapan nyata yang diambil atau diadaptasi dari materi buku tersebut",
+  "glosarium": ["Istilah 1: definisi singkat", "Istilah 2: definisi singkat", "Istilah 3: definisi singkat"]
+}`;
+
+        const userQuery = `Carikan dan susun ringkasan materi esensial dari Buku Teks Kurikulum Merdeka SIBI Kemendikdasmen (buku.kemendikdasmen.go.id) untuk permintaan berikut:
+Input pengguna: "${query}"
+Konteks kelas: ${fase}, Mata Pelajaran: ${mapel}.
+Pastikan materi selaras dengan Permendikbudristek Nomor 12 Tahun 2024 (berfokus pada muatan esensial) dan keluarkan hanya objek JSON valid.`;
+
+        const payload = {
+          contents: [{ parts: [{ text: userQuery }] }],
+          tools: [{ google_search: {} }],
+          systemInstruction: { parts: [{ text: systemPrompt }] }
+        };
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response || !response.ok) {
+          throw new Error("API SIBI Search tidak merespons.");
+        }
+
+        const result = await response.json();
+        const candidate = result.candidates?.[0];
+        const rawText = candidate?.content?.parts?.[0]?.text || "";
+
+        // Ekstrak blok JSON dari jawaban model
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          throw new Error("Format respons tidak berisi JSON valid.");
+        }
+        const parsed = JSON.parse(jsonMatch[0]);
+
+        // Isi formulir Materi Pembelajaran secara otomatis
+        if (parsed.materiPokok) document.getElementById("materiPokok").value = parsed.materiPokok;
+        if (parsed.referensiBuku) document.getElementById("referensiBuku").value = parsed.referensiBuku;
+        if (parsed.linkBukuSibi) document.getElementById("linkBukuSibi").value = parsed.linkBukuSibi;
+        if (parsed.pertanyaanPemantik) document.getElementById("pertanyaanPemantik").value = parsed.pertanyaanPemantik;
+        if (parsed.uraianMateri) document.getElementById("uraianMateri").value = parsed.uraianMateri;
+        if (Array.isArray(parsed.poinKonsep)) {
+          document.getElementById("poinKonsep").value = parsed.poinKonsep.join("\n");
+        } else if (parsed.poinKonsep) {
+          document.getElementById("poinKonsep").value = parsed.poinKonsep;
+        }
+        if (parsed.contohKonkret) document.getElementById("contohKonkret").value = parsed.contohKonkret;
+        if (Array.isArray(parsed.glosarium)) {
+          document.getElementById("glosarium").value = parsed.glosarium.join("\n");
+        } else if (parsed.glosarium) {
+          document.getElementById("glosarium").value = parsed.glosarium;
+        }
+
+        // Tampilkan sumber sitasi Google Search Grounding (tautan SIBI)
+        const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
+        const sources = attributions
+          .map((a) => ({ uri: a.web?.uri, title: a.web?.title }))
+          .filter((s) => s.uri && s.title);
+
+        if (sourcesBox) {
+          sourcesBox.classList.remove("hidden");
+          if (sources.length) {
+            sourcesBox.innerHTML = `
+              <p class="font-bold text-emerald-900 mb-1">✅ Materi berhasil ditarik dari penelusuran SIBI Kemendikdasmen:</p>
+              <ul class="space-y-0.5">
+                ${sources
+                  .slice(0, 3)
+                  .map(
+                    (s) =>
+                      `<li>• <a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer" class="underline text-emerald-700 font-semibold">${escapeHtml(s.title)} ↗</a></li>`
+                  )
+                  .join("")}
+              </ul>
+            `;
+          } else {
+            sourcesBox.innerHTML = `<span class="font-bold text-emerald-900">✅ Materi berhasil disusun mengacu pada katalog SIBI Kemendikdasmen.</span>`;
+          }
+        }
+
+        generateScenarioAuto();
+        showToast("Materi berhasil diambil dari Buku SIBI Kemendikdasmen!", "success");
+      } catch (err) {
+        // Fallback cerdas menggunakan katalog lokal SIBI jika koneksi/API sedang dibatasi
+        applySibiChapter();
+        if (queryInput && queryInput.startsWith("http")) {
+          document.getElementById("linkBukuSibi").value = queryInput;
+        }
+        showToast("Mode katalog lokal SIBI diterapkan otomatis (tautan referensi Anda tetap disimpan).", "info");
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-70", "cursor-not-allowed");
+        iconEl.textContent = "🔍";
+        labelEl.textContent = "Ambil Materi dari SIBI";
+      }
+    }
+
+    function updateCPList() {
+      const mapel = document.getElementById("mapel").value;
+      const list = curriculumData[mapel] || [];
+      if (selectedCPIndex >= list.length) selectedCPIndex = 0;
+
+      const container = document.getElementById("cp-cards-container");
+      if (!container) return;
+
+      container.innerHTML = list
+        .map((item, idx) => {
+          const active = idx === selectedCPIndex;
+          return `
+            <button type="button" onclick="selectCP(${idx})" class="text-left p-4 rounded-2xl border-2 transition cursor-pointer ${
+              active
+                ? "border-[#18B946] bg-emerald-50/60 shadow-xs"
+                : "border-slate-200 bg-white hover:border-slate-300"
+            }">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                  active ? "bg-[#18B946] text-slate-950" : "bg-slate-100 text-slate-700"
+                }">
+                  Elemen: ${escapeHtml(item.elemen)}
+                </span>
+                <span class="text-xs font-bold ${active ? "text-[#18B946]" : "text-slate-400"}">
+                  ${active ? "✓ Dipilih" : "Pilih"}
+                </span>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(item.cp)}</p>
+            </button>
+          `;
+        })
+        .join("");
+    }
+
+    function selectCP(idx) {
+      selectedCPIndex = idx;
+      updateCPList();
+    }
+
+    function addTPInput(value = "") {
+      const list = document.getElementById("tp-list");
+      if (!list) return;
+      const row = document.createElement("div");
+      row.className = "flex items-center gap-2";
+      row.innerHTML = `
+        <input type="text" class="tp-input flex-1 rounded-2xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#18B946]" placeholder="Tuliskan rumusan Tujuan Pembelajaran..." value="${escapeHtml(value)}" />
+        <button type="button" onclick="removeTPInput(this)" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Hapus TP">✕</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function removeTPInput(btn) {
+      const list = document.getElementById("tp-list");
+      if (list && list.children.length > 1) {
+        btn.parentElement.remove();
+      } else {
+        showToast("Minimal harus ada 1 Tujuan Pembelajaran.", "error");
+      }
+    }
+
+    function autoFillTP() {
+      const mapel = document.getElementById("mapel").value;
+      const suggestions = tpSuggestions[mapel] || tpSuggestions["Matematika"];
+      const list = document.getElementById("tp-list");
+      if (!list) return;
+      list.innerHTML = "";
+      suggestions.forEach((s) => addTPInput(s));
+      showToast(`Saran TP untuk ${mapel} berhasil diisi.`, "success");
+    }
+
+    function getTPValues() {
+      return Array.from(document.querySelectorAll(".tp-input"))
+        .map((inp) => inp.value.trim())
+        .filter(Boolean);
+    }
+
+    function renderProfilCheckboxes() {
+      const container = document.getElementById("profil-checkboxes");
+      if (!container) return;
+      const defaults = ["Bernalar Kritis", "Bergotong Royong", "Kreatif", "Mandiri"];
+      container.innerHTML = profilOptions
+        .map((p) => {
+          const checked = defaults.includes(p) ? "checked" : "";
+          return `
+            <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer hover:bg-emerald-50">
+              <input type="checkbox" class="profil-cb accent-[#18B946]" value="${escapeHtml(p)}" ${checked} />
+              <span>${escapeHtml(p)}</span>
+            </label>
+          `;
+        })
+        .join("");
+    }
+
+    function getSelectedProfil() {
+      return Array.from(document.querySelectorAll(".profil-cb:checked")).map((cb) => cb.value);
+    }
+
+    function getCheckedValues(containerId) {
+      return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map((cb) => cb.value);
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. GENERATORS OTOMATIS & PRESET KARTU POLAROID
+    // -----------------------------------------------------------------------
+    function generateMateriAuto() {
+      const mapel = document.getElementById("mapel").value;
+      const topik = document.getElementById("materiPokok").value.trim() || `Konsep Dasar ${mapel}`;
+      document.getElementById("materiPokok").value = topik;
+      document.getElementById("pertanyaanPemantik").value = `Mengapa pemahaman tentang ${topik} penting diterapkan dalam kehidupan kita sehari-hari?`;
+      document.getElementById("uraianMateri").value = `${topik} merupakan bagian penting dalam mata pelajaran ${mapel} yang membantu peserta didik memahami konsep secara utuh dan kontekstual. Melalui pengamatan, analisis, dan diskusi kolaboratif, peserta didik diharapkan mampu menghubungkan teori ${topik} dengan situasi nyata di lingkungan sekitar.`;
+      document.getElementById("poinKonsep").value = `Definisi & Ruang Lingkup: Memahami konsep dasar ${topik}.\nPrinsip Utama: Mengenali aturan, pola, atau karakteristik inti dari ${topik}.\nLangkah Penerapan: Menerapkan konsep ${topik} secara sistematis dalam pemecahan masalah.\nRefleksi Makna: Menyimpulkan manfaat ${topik} dalam kehidupan sehari-hari.`;
+      document.getElementById("contohKonkret").value = `Studi Kasus Kontekstual: Peserta didik mengamati permasalahan nyata di sekitar sekolah yang berkaitan dengan ${topik}, kemudian mendiskusikan langkah penyelesaiannya bersama kelompok pada LKPD.`;
+      document.getElementById("glosarium").value = `Konsep Inti: Gagasan utama yang menjadi landasan materi ${topik}.\nKontekstual: Berkaitan langsung dengan situasi nyata yang dialami peserta didik.`;
+      showToast(`Draf Materi "${topik}" berhasil dibuat otomatis!`, "success");
+    }
+
+    function generateScenarioAuto() {
+      const model = document.getElementById("modelPembelajaran").value;
+      const topik = document.getElementById("materiPokok").value.trim() || "materi pokok";
+      const pemantik =
+        document.getElementById("pertanyaanPemantik").value.trim() ||
+        `Bagaimana penerapan ${topik} dalam kehidupan sehari-hari?`;
+
+      document.getElementById("kegPendahuluan").value = `Guru membuka kelas dengan salam, doa, dan mengecek kesiapan belajar. Guru menyampaikan tujuan pembelajaran serta mengajukan pertanyaan pemantik: "${pemantik}" untuk mengaitkan pengetahuan awal peserta didik.`;
+      document.getElementById("kegInti").value = `Menggunakan sintaks ${model}: (1) Guru menyajikan studi kasus kontekstual terkait ${topik} dan menjelaskan konsep inti; (2) Peserta didik berdiskusi dalam kelompok heterogen menggunakan LKPD berdiferensiasi; (3) Guru memberikan bimbingan bertahap (scaffolding); (4) Perwakilan kelompok mempresentasikan hasil temuan dan saling memberi tanggapan.`;
+      document.getElementById("kegPenutup").value = `Guru bersama peserta didik menyimpulkan konsep kunci ${topik}, melaksanakan kuis refleksi singkat (exit ticket), memberikan apresiasi atas kolaborasi kelas, dan menutup pembelajaran.`;
+    }
+
+    function loadPreset(key, shouldScroll = true) {
+      const p = presetsByCard[key] || presetsByCard.matematika;
+      document.getElementById("guru").value = p.guru;
+      document.getElementById("sekolah").value = p.sekolah;
+      document.getElementById("tahunAjaran").value = "2025/2026";
+      document.getElementById("fase").value = p.fase;
+      document.getElementById("mapel").value = p.mapel;
+      document.getElementById("alokasiWaktu").value = "20 Menit (1 Sesi Micro-Teaching)";
+      onCurriculumContextChange();
+      selectCP(p.cpIndex);
+
+      autoFillTP();
+      document.getElementById("modelPembelajaran").value = p.model;
+      document.getElementById("pertanyaanPemantik").value = p.pemantik || "";
+      document.getElementById("materiPokok").value = p.materi;
+      document.getElementById("referensiBuku").value = p.referensiBuku || "Buku Teks Utama Kurikulum Merdeka (SIBI Kemendikdasmen)";
+      document.getElementById("linkBukuSibi").value = p.linkBukuSibi || "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka";
+      document.getElementById("uraianMateri").value = p.uraianMateri || "";
+      document.getElementById("poinKonsep").value = p.poinKonsep || "";
+      document.getElementById("contohKonkret").value = p.contohKonkret || "";
+      document.getElementById("glosarium").value = p.glosarium || "";
+      document.getElementById("mediaAlat").value = p.media;
+      generateScenarioAuto();
+
+      goToStep(1);
+      if (shouldScroll) {
+        scrollToWizard();
+        showToast(`Preset "${p.mapel}" (lengkap dengan Buku SIBI & Materi) berhasil dimuat!`, "success");
+      }
+    }
+
+    function loadPresetAndScroll(key) {
+      loadPreset(key, true);
+    }
+
+    function loadSampleData() {
+      loadPreset("matematika", true);
+    }
+
+    function resetForm() {
+      document.getElementById("guru").value = "";
+      document.getElementById("sekolah").value = "";
+      document.getElementById("pertanyaanPemantik").value = "";
+      document.getElementById("materiPokok").value = "";
+      document.getElementById("referensiBuku").value = "";
+      document.getElementById("linkBukuSibi").value = "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka";
+      document.getElementById("sibiQueryInput").value = "";
+      const sourcesBox = document.getElementById("sibi-sources-box");
+      if (sourcesBox) sourcesBox.classList.add("hidden");
+      document.getElementById("uraianMateri").value = "";
+      document.getElementById("poinKonsep").value = "";
+      document.getElementById("contohKonkret").value = "";
+      document.getElementById("glosarium").value = "";
+      document.getElementById("mediaAlat").value = "";
+      document.getElementById("kegPendahuluan").value = "";
+      document.getElementById("kegInti").value = "";
+      document.getElementById("kegPenutup").value = "";
+      document.getElementById("tp-list").innerHTML = "";
+      addTPInput("");
+      goToStep(1);
+      showToast("Formulir berhasil dikosongkan.", "info");
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. COLLECT DATA & RENDER PREVIEW (PDF A4 + 8-SLIDE VIEWER)
+    // -----------------------------------------------------------------------
+    function collectFormData() {
+      const mapel = document.getElementById("mapel").value;
+      const cpObj = (curriculumData[mapel] || [])[selectedCPIndex] || { elemen: "-", cp: "-" };
+      const rawPoin = document.getElementById("poinKonsep").value.trim();
+      const poinList = rawPoin ? rawPoin.split("\n").map((s) => s.trim()).filter(Boolean) : [];
+      const rawGlos = document.getElementById("glosarium").value.trim();
+      const glosList = rawGlos ? rawGlos.split("\n").map((s) => s.trim()).filter(Boolean) : [];
+
+      return {
+        guru: document.getElementById("guru").value.trim() || "-",
+        sekolah: document.getElementById("sekolah").value.trim() || "-",
+        tahunAjaran: document.getElementById("tahunAjaran").value.trim() || "-",
+        fase: document.getElementById("fase").value,
+        mapel,
+        alokasiWaktu: document.getElementById("alokasiWaktu").value.trim() || "-",
+        regulasi: permendikbudStructure[document.getElementById("fase").value] || permendikbudStructure["SMP - Fase D (Kelas 7-9)"],
+        elemen: cpObj.elemen,
+        cp: cpObj.cp,
+        tps: getTPValues(),
+        model: document.getElementById("modelPembelajaran").value,
+        pemantik: document.getElementById("pertanyaanPemantik").value.trim() || "-",
+        materi: document.getElementById("materiPokok").value.trim() || "-",
+        referensiBuku: document.getElementById("referensiBuku").value.trim() || "Buku Teks Utama Kurikulum Merdeka (SIBI Kemendikdasmen)",
+        linkBukuSibi: document.getElementById("linkBukuSibi").value.trim() || "https://buku.kemendikdasmen.go.id/katalog/buku-kurikulum-merdeka",
+        uraianMateri: document.getElementById("uraianMateri").value.trim() || "-",
+        poinKonsep: poinList,
+        contohKonkret: document.getElementById("contohKonkret").value.trim() || "-",
+        glosarium: glosList,
+        media: document.getElementById("mediaAlat").value.trim() || "-",
+        difKonten: document.getElementById("difKonten").value.trim() || "-",
+        difProses: document.getElementById("difProses").value.trim() || "-",
+        difProduk: document.getElementById("difProduk").value.trim() || "-",
+        profil: getSelectedProfil(),
+        durasiPendahuluan: document.getElementById("durasiPendahuluan").value || "3",
+        kegPendahuluan: document.getElementById("kegPendahuluan").value.trim() || "-",
+        durasiInti: document.getElementById("durasiInti").value || "14",
+        kegInti: document.getElementById("kegInti").value.trim() || "-",
+        durasiPenutup: document.getElementById("durasiPenutup").value || "3",
+        kegPenutup: document.getElementById("kegPenutup").value.trim() || "-",
+        diagnostik: getCheckedValues("asesmen-diagnostik"),
+        formatif: getCheckedValues("asesmen-formatif"),
+        sumatif: getCheckedValues("asesmen-sumatif")
+      };
+    }
+
+    function renderPreviews() {
+      const d = collectFormData();
+      const pdfArea = document.getElementById("pdf-document-area");
+      if (pdfArea) {
+        pdfArea.innerHTML = `
+          <div class="border-b-2 border-slate-900 pb-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold uppercase tracking-widest text-[#18B946]">MODUL AJAR KURIKULUM MERDEKA • MICRO-TEACHING</p>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-950 mt-1">${escapeHtml(d.materi)}</h2>
+            </div>
+            <div class="text-xs text-slate-500 sm:text-right">
+              <p class="font-bold text-slate-800">${escapeHtml(d.sekolah)}</p>
+              <p>Tahun Ajaran ${escapeHtml(d.tahunAjaran)}</p>
+            </div>
+          </div>
+
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg mb-3">A. Informasi Umum &amp; Dasar Regulasi</h3>
+          <table class="w-full text-xs sm:text-sm mb-6 border border-slate-200 border-collapse">
+            <tbody>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold w-44 bg-slate-50">Nama Penyusun</td><td class="p-2.5 border border-slate-200">${escapeHtml(d.guru)}</td></tr>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">Mata Pelajaran / Fase</td><td class="p-2.5 border border-slate-200">${escapeHtml(d.mapel)} — ${escapeHtml(d.fase)}</td></tr>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">Dasar Regulasi &amp; JP</td><td class="p-2.5 border border-slate-200">Permendikbudristek No. 12/2024 (1 JP = ${d.regulasi.jpMenit} mnt, Intra: ${d.regulasi.intraDefault}) &amp; KepKa BSKAP 046/2025</td></tr>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">Model &amp; Alokasi Waktu</td><td class="p-2.5 border border-slate-200">${escapeHtml(d.model)} (${escapeHtml(d.alokasiWaktu)})</td></tr>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">Profil Pelajar Pancasila</td><td class="p-2.5 border border-slate-200">${d.profil.length ? escapeHtml(d.profil.join(", ")) : "-"}</td></tr>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">Buku Teks Utama (SIBI)</td><td class="p-2.5 border border-slate-200">${escapeHtml(d.referensiBuku)} — <a href="${escapeHtml(d.linkBukuSibi)}" target="_blank" rel="noopener noreferrer" class="text-[#18B946] underline font-semibold">Katalog SIBI ↗</a></td></tr>
+              <tr><td class="p-2.5 border border-slate-200 font-semibold bg-slate-50">Media &amp; Sumber Belajar</td><td class="p-2.5 border border-slate-200">${escapeHtml(d.media)}</td></tr>
+            </tbody>
+          </table>
+
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg mb-3">B. Komponen Inti (CP, TP &amp; Pemantik)</h3>
+          <div class="mb-4 text-sm">
+            <p class="font-bold text-slate-800 mb-1">Capaian Pembelajaran (Elemen: ${escapeHtml(d.elemen)})</p>
+            <p class="text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">${escapeHtml(d.cp)}</p>
+          </div>
+          <div class="mb-4 text-sm">
+            <p class="font-bold text-slate-800 mb-1.5">Tujuan Pembelajaran (TP)</p>
+            <ol class="list-decimal list-inside space-y-1 text-slate-700">
+              ${d.tps.length ? d.tps.map((tp) => `<li>${escapeHtml(tp)}</li>`).join("") : "<li>-</li>"}
+            </ol>
+          </div>
+          <div class="mb-6 text-sm">
+            <p class="font-bold text-slate-800 mb-1">Pertanyaan Pemantik</p>
+            <p class="italic text-slate-700 bg-amber-50/70 p-3 rounded-xl border border-amber-200">"${escapeHtml(d.pemantik)}"</p>
+          </div>
+
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 bg-[#18B946]/15 border border-[#18B946] px-3 py-1.5 rounded-lg mb-3">C. Ringkasan Materi Pembelajaran / Bahan Ajar (SIBI Kemendikdasmen)</h3>
+          <div class="mb-6 p-4 rounded-2xl border-l-4 border-[#18B946] bg-emerald-50/30 border-t border-r border-b border-slate-200 space-y-4 text-sm">
+            <div class="text-xs text-slate-600 bg-white px-3 py-2 rounded-xl border border-emerald-200 flex flex-wrap items-center justify-between gap-2">
+              <span><strong>Sumber Buku Teks Utama (Pasal 25 huruf b Permendikbudristek 12/2024):</strong> ${escapeHtml(d.referensiBuku)}</span>
+              <a href="${escapeHtml(d.linkBukuSibi)}" target="_blank" rel="noopener noreferrer" class="text-[#18B946] font-bold underline shrink-0">Buka SIBI ↗</a>
+            </div>
+            <div>
+              <p class="font-bold text-slate-900 mb-1">1. Uraian Materi Inti: ${escapeHtml(d.materi)}</p>
+              <p class="text-slate-700 leading-relaxed">${escapeHtml(d.uraianMateri)}</p>
+            </div>
+            <div>
+              <p class="font-bold text-slate-900 mb-1.5">2. Poin-Poin Konsep Kunci</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${
+                  d.poinKonsep.length
+                    ? d.poinKonsep
+                        .map(
+                          (p, i) => `
+                  <div class="p-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700">
+                    <span class="font-extrabold text-[#18B946] mr-1">${i + 1}.</span> ${escapeHtml(p)}
+                  </div>
+                `
+                        )
+                        .join("")
+                    : '<p class="text-xs text-slate-500">-</p>'
+                }
+              </div>
+            </div>
+            <div>
+              <p class="font-bold text-slate-900 mb-1">3. Contoh Konkret / Studi Kasus</p>
+              <p class="text-slate-700 leading-relaxed bg-white p-3 rounded-xl border border-slate-200 text-xs sm:text-sm whitespace-pre-line">${escapeHtml(d.contohKonkret)}</p>
+            </div>
+            ${
+              d.glosarium.length
+                ? `
+            <div>
+              <p class="font-bold text-slate-900 mb-1">4. Glosarium / Istilah Penting</p>
+              <ul class="list-disc list-inside space-y-1 text-xs text-slate-700">
+                ${d.glosarium.map((g) => `<li>${escapeHtml(g)}</li>`).join("")}
+              </ul>
+            </div>`
+                : ""
+            }
+          </div>
+
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg mb-3">D. Pemetaan Diferensiasi Pembelajaran</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs mb-6">
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><p class="font-bold text-slate-900 mb-1">Diferensiasi Konten</p><p class="text-slate-600">${escapeHtml(d.difKonten)}</p></div>
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><p class="font-bold text-slate-900 mb-1">Diferensiasi Proses</p><p class="text-slate-600">${escapeHtml(d.difProses)}</p></div>
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><p class="font-bold text-slate-900 mb-1">Diferensiasi Produk</p><p class="text-slate-600">${escapeHtml(d.difProduk)}</p></div>
+          </div>
+
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg mb-3">E. Skenario Kegiatan Micro-Teaching</h3>
+          <table class="w-full text-sm mb-6 border border-slate-300 border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-left">
+                <th class="p-2.5 border border-slate-300 w-36">Tahap &amp; Durasi</th>
+                <th class="p-2.5 border border-slate-300">Deskripsi Kegiatan Pembelajaran</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="p-2.5 border border-slate-300 align-top font-semibold">Pendahuluan<br/><span class="text-xs font-normal text-slate-500">(${escapeHtml(d.durasiPendahuluan)} Menit)</span></td>
+                <td class="p-2.5 border border-slate-300 leading-relaxed">${escapeHtml(d.kegPendahuluan)}</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 border border-slate-300 align-top font-semibold">Kegiatan Inti<br/><span class="text-xs font-normal text-slate-500">(${escapeHtml(d.durasiInti)} Menit)</span></td>
+                <td class="p-2.5 border border-slate-300 leading-relaxed">${escapeHtml(d.kegInti)}</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 border border-slate-300 align-top font-semibold">Penutup<br/><span class="text-xs font-normal text-slate-500">(${escapeHtml(d.durasiPenutup)} Menit)</span></td>
+                <td class="p-2.5 border border-slate-300 leading-relaxed">${escapeHtml(d.kegPenutup)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg mb-3">F. Rencana Asesmen &amp; Refleksi</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm mb-8">
+            <div class="p-3 rounded-xl border border-slate-200"><p class="font-bold text-slate-800 mb-1">Diagnostik</p><p class="text-slate-600 text-xs">${d.diagnostik.length ? escapeHtml(d.diagnostik.join(", ")) : "-"}</p></div>
+            <div class="p-3 rounded-xl border border-slate-200"><p class="font-bold text-slate-800 mb-1">Formatif</p><p class="text-slate-600 text-xs">${d.formatif.length ? escapeHtml(d.formatif.join(", ")) : "-"}</p></div>
+            <div class="p-3 rounded-xl border border-slate-200"><p class="font-bold text-slate-800 mb-1">Sumatif</p><p class="text-slate-600 text-xs">${d.sumatif.length ? escapeHtml(d.sumatif.join(", ")) : "-"}</p></div>
+          </div>
+
+          <div class="pt-6 border-t border-slate-200 flex justify-end text-sm">
+            <div class="text-center">
+              <p class="text-slate-500 text-xs mb-12">Penyusun Modul Ajar,</p>
+              <p class="font-bold text-slate-900 underline">${escapeHtml(d.guru)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      currentSlideIndex = 0;
+      renderSlide();
+    }
+
+    function switchPreviewTab(tab) {
+      const pdfPanel = document.getElementById("preview-pdf-panel");
+      const pptPanel = document.getElementById("preview-ppt-panel");
+      const pdfBtn = document.getElementById("tab-pdf-btn");
+      const pptBtn = document.getElementById("tab-ppt-btn");
+
+      if (tab === "pdf") {
+        pdfPanel.classList.remove("hidden");
+        pptPanel.classList.add("hidden");
+        pdfBtn.className = "px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer";
+        pptBtn.className = "px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+      } else {
+        pdfPanel.classList.add("hidden");
+        pptPanel.classList.remove("hidden");
+        pptBtn.className = "px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer";
+        pdfBtn.className = "px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer";
+        renderSlide();
+      }
+    }
+
+    function getSlidesData() {
+      const d = collectFormData();
+      return [
+        {
+          tag: "SLIDE 1 • SAMPUL MODUL",
+          title: d.materi,
+          body: `
+            <p class="text-sm sm:text-base font-semibold text-slate-600 mt-2">${escapeHtml(d.mapel)} • ${escapeHtml(d.fase)}</p>
+            <div class="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+              <span class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-950 border border-emerald-300">Model: ${escapeHtml(d.model)}</span>
+              <span class="px-3 py-1.5 rounded-full bg-white text-slate-800 border border-slate-300">Alokasi: ${escapeHtml(d.alokasiWaktu)}</span>
+            </div>
+            <div class="mt-5 p-3.5 rounded-2xl bg-white/90 border border-slate-200 text-xs text-slate-700">
+              <p class="font-bold text-slate-900">Penyusun: ${escapeHtml(d.guru)}</p>
+              <p class="mt-0.5">${escapeHtml(d.sekolah)} • Tahun Ajaran ${escapeHtml(d.tahunAjaran)}</p>
+            </div>
+          `
+        },
+        {
+          tag: "SLIDE 2 • TUJUAN & PEMANTIK",
+          title: "Tujuan Pembelajaran & Pertanyaan Pemantik",
+          body: `
+            <div class="bg-amber-50 rounded-2xl p-3.5 border border-amber-200 mt-3 mb-3">
+              <p class="text-[11px] uppercase tracking-wider text-amber-800 font-extrabold mb-1">Pertanyaan Pemantik</p>
+              <p class="text-xs sm:text-sm italic text-slate-800">"${escapeHtml(d.pemantik)}"</p>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-800">
+              ${d.tps.map((tp, i) => `<li class="flex items-start gap-2.5 bg-white p-2.5 rounded-xl border border-slate-200"><span class="w-5 h-5 shrink-0 rounded-full bg-[#18B946] text-slate-950 border border-slate-900 flex items-center justify-center text-[11px] font-extrabold">${i + 1}</span><span>${escapeHtml(tp)}</span></li>`).join("")}
+            </ul>
+          `
+        },
+        {
+          tag: "SLIDE 3 • MATERI INTI (SIBI)",
+          title: `Pengantar: ${d.materi}`,
+          body: `
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border-l-4 border-[#18B946] border-t border-r border-b border-slate-200 shadow-xs mt-3">
+              <p class="text-xs uppercase tracking-wider text-[#18B946] font-extrabold mb-1.5">Uraian Materi Esensial</p>
+              <p class="text-sm sm:text-base leading-relaxed text-slate-800">${escapeHtml(d.uraianMateri)}</p>
+            </div>
+            <p class="mt-3 text-xs text-slate-600">Sumber SIBI: <strong class="text-slate-900">${escapeHtml(d.referensiBuku)}</strong></p>
+          `
+        },
+        {
+          tag: "SLIDE 4 • KONSEP KUNCI",
+          title: "Poin-Poin Konsep Utama Materi",
+          body: `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-xs sm:text-sm">
+              ${
+                d.poinKonsep.length
+                  ? d.poinKonsep
+                      .slice(0, 4)
+                      .map(
+                        (p, i) => `
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-950 font-extrabold text-[11px] mb-1">Poin ${i + 1}</span>
+                  <p class="text-slate-700 leading-snug">${escapeHtml(p)}</p>
+                </div>
+              `
+                      )
+                      .join("")
+                  : '<p class="text-slate-500">Belum ada poin konsep kunci.</p>'
+              }
+            </div>
+          `
+        },
+        {
+          tag: "SLIDE 5 • CONTOH & GLOSARIUM",
+          title: "Contoh Konkret & Istilah Penting",
+          body: `
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 mt-4 text-xs sm:text-sm">
+              <div class="sm:col-span-3 bg-white p-4 rounded-2xl border border-slate-200">
+                <p class="font-extrabold text-[#18B946] mb-1.5">Contoh Penerapan / Soal</p>
+                <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(d.contohKonkret)}</p>
+              </div>
+              <div class="sm:col-span-2 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
+                <p class="font-extrabold text-emerald-950 mb-1.5">Glosarium</p>
+                <ul class="space-y-1.5 text-xs text-slate-700">
+                  ${d.glosarium.length ? d.glosarium.slice(0, 3).map((g) => `<li>• ${escapeHtml(g)}</li>`).join("") : "<li>-</li>"}
+                </ul>
+              </div>
+            </div>
+          `
+        },
+        {
+          tag: "SLIDE 6 • DIFERENSIASI",
+          title: "Aktivitas Kelas & Strategi Diferensiasi",
+          body: `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs sm:text-sm">
+              <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200"><p class="font-extrabold text-amber-950 mb-1">Konten</p><p class="text-slate-700">${escapeHtml(d.difKonten)}</p></div>
+              <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200"><p class="font-extrabold text-emerald-950 mb-1">Proses</p><p class="text-slate-700">${escapeHtml(d.difProses)}</p></div>
+              <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200"><p class="font-extrabold text-sky-950 mb-1">Produk</p><p class="text-slate-700">${escapeHtml(d.difProduk)}</p></div>
+            </div>
+          `
+        },
+        {
+          tag: "SLIDE 7 • ALUR MICRO-TEACHING",
+          title: `Skenario ${d.model}`,
+          body: `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs">
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200">
+                <p class="font-extrabold text-amber-700 mb-1">Pendahuluan (${escapeHtml(d.durasiPendahuluan)} mnt)</p>
+                <p class="text-slate-700 line-clamp-5">${escapeHtml(d.kegPendahuluan)}</p>
+              </div>
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200">
+                <p class="font-extrabold text-[#18B946] mb-1">Kegiatan Inti (${escapeHtml(d.durasiInti)} mnt)</p>
+                <p class="text-slate-700 line-clamp-5">${escapeHtml(d.kegInti)}</p>
+              </div>
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200">
+                <p class="font-extrabold text-sky-700 mb-1">Penutup (${escapeHtml(d.durasiPenutup)} mnt)</p>
+                <p class="text-slate-700 line-clamp-5">${escapeHtml(d.kegPenutup)}</p>
+              </div>
+            </div>
+          `
+        },
+        {
+          tag: "SLIDE 8 • ASESMEN & SUMBER SIBI",
+          title: "Evaluasi, Media & Referensi Buku SIBI",
+          body: `
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 text-xs sm:text-sm">
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><p class="font-extrabold text-amber-700 mb-1">Diagnostik</p><p class="text-slate-700">${escapeHtml(d.diagnostik.join(", ") || "-")}</p></div>
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><p class="font-extrabold text-[#18B946] mb-1">Formatif</p><p class="text-slate-700">${escapeHtml(d.formatif.join(", ") || "-")}</p></div>
+              <div class="bg-white p-3.5 rounded-2xl border border-slate-200"><p class="font-extrabold text-sky-700 mb-1">Sumatif</p><p class="text-slate-700">${escapeHtml(d.sumatif.join(", ") || "-")}</p></div>
+            </div>
+            <div class="mt-3 text-xs text-slate-700 bg-white px-4 py-2.5 rounded-xl border border-slate-200 space-y-1">
+              <p><strong>Buku Teks Utama (SIBI):</strong> ${escapeHtml(d.referensiBuku)}</p>
+              <p><strong>Media &amp; Alat:</strong> ${escapeHtml(d.media)}</p>
+            </div>
+          `
+        }
+      ];
+    }
+
+    function renderSlide() {
+      const slides = getSlidesData();
+      if (currentSlideIndex < 0) currentSlideIndex = 0;
+      if (currentSlideIndex >= slides.length) currentSlideIndex = slides.length - 1;
+      const slide = slides[currentSlideIndex];
+
+      const stage = document.getElementById("slide-stage");
+      if (stage) {
+        stage.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full bg-slate-950 text-white text-[10px] sm:text-xs font-extrabold tracking-wider">
+                ${slide.tag}
+              </span>
+              <span class="font-display text-sm sm:text-base text-slate-900">
+                <span class="text-[#18B946]">.</span>AJARMIKRO
+              </span>
+            </div>
+            <h3 class="text-xl sm:text-3xl font-extrabold text-slate-950 mt-3 leading-tight">
+              ${escapeHtml(slide.title)}
+            </h3>
+            <div class="mt-1">${slide.body}</div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 pt-2 border-t border-slate-200/70">
+            <span>Permendikbudristek No. 12/2024 • BSKAP 046/2025 • SIBI Kemendikdasmen</span>
+            <span>Slide ${currentSlideIndex + 1} / ${slides.length}</span>
+          </div>
+        `;
+      }
+
+      const dots = document.getElementById("slide-dots");
+      if (dots) {
+        dots.innerHTML = slides
+          .map(
+            (_, idx) => `
+          <button type="button" onclick="goToSlide(${idx})" class="h-2.5 rounded-full transition-all cursor-pointer ${
+            idx === currentSlideIndex ? "w-7 bg-[#18B946]" : "w-2.5 bg-slate-300 hover:bg-slate-400"
+          }" aria-label="Slide ${idx + 1}"></button>
+        `
+          )
+          .join("");
+      }
+    }
+
+    function changeSlide(delta) {
+      const total = getSlidesData().length;
+      currentSlideIndex = (currentSlideIndex + delta + total) % total;
+      renderSlide();
+    }
+
+    function goToSlide(idx) {
+      currentSlideIndex = idx;
+      renderSlide();
+    }
+
+    function toggleSlideFullscreen() {
+      const stage = document.getElementById("slide-stage");
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        if (stage.requestFullscreen) stage.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. REAL .PPTX GENERATOR (8-SLIDE DECK VIA PPTXGENJS)
+    // -----------------------------------------------------------------------
+    function downloadPPTX() {
+      if (typeof PptxGenJS === "undefined") {
+        showToast("Library PowerPoint sedang dimuat, coba sesaat lagi.", "error");
+        return;
+      }
+
+      try {
+        const d = collectFormData();
+        const pptx = new PptxGenJS();
+        pptx.layout = "LAYOUT_16x9";
+        pptx.author = d.guru;
+        pptx.title = d.materi;
+
+        const addHeader = (slide, tag) => {
+          slide.background = { color: "FAFAFA" };
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: 0.5,
+            y: 0.35,
+            w: 3.5,
+            h: 0.35,
+            fill: { color: "0F172A" }
+          });
+          slide.addText(tag, {
+            x: 0.5,
+            y: 0.35,
+            w: 3.5,
+            h: 0.35,
+            fontSize: 10,
+            bold: true,
+            color: "FFFFFF",
+            align: "center",
+            valign: "middle"
+          });
+          slide.addText(".AJARMIKRO", {
+            x: 7.5,
+            y: 0.35,
+            w: 2.0,
+            h: 0.35,
+            fontSize: 12,
+            bold: true,
+            color: "18B946",
+            align: "right",
+            valign: "middle"
+          });
+        };
+
+        // Slide 1: Cover
+        const s1 = pptx.addSlide();
+        addHeader(s1, "MODUL AJAR MICRO-TEACHING");
+        s1.addText(d.materi, { x: 0.5, y: 1.5, w: 9.0, h: 1.3, fontSize: 30, bold: true, color: "0F172A" });
+        s1.addText(`${d.mapel} • ${d.fase}`, { x: 0.5, y: 2.9, w: 9.0, h: 0.5, fontSize: 16, color: "475569" });
+        s1.addText(`Model: ${d.model}   |   Waktu: ${d.alokasiWaktu}`, { x: 0.5, y: 3.6, w: 9.0, h: 0.45, fontSize: 13, bold: true, color: "18B946" });
+        s1.addText(`Penyusun: ${d.guru} — ${d.sekolah} (${d.tahunAjaran})`, { x: 0.5, y: 4.6, w: 9.0, h: 0.4, fontSize: 12, color: "334155" });
+
+        // Slide 2: Tujuan Pembelajaran & Pemantik
+        const s2 = pptx.addSlide();
+        addHeader(s2, "TUJUAN & PERTANYAAN PEMANTIK");
+        s2.addText("Target Pembelajaran", { x: 0.5, y: 1.05, w: 9.0, h: 0.45, fontSize: 22, bold: true, color: "0F172A" });
+        s2.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 1.6, w: 9.0, h: 0.9, fill: { color: "FEF3C7" }, line: { color: "F59E0B", width: 1 } });
+        s2.addText(`Pemantik: "${d.pemantik}"`, { x: 0.7, y: 1.7, w: 8.6, h: 0.7, fontSize: 12, italic: true, color: "78350F", valign: "middle" });
+        const tpBullets = d.tps.map((t, idx) => `${idx + 1}. ${t}`).join("\n\n");
+        s2.addText(tpBullets || "-", { x: 0.5, y: 2.7, w: 9.0, h: 2.3, fontSize: 13, color: "1E293B", valign: "top" });
+
+        // Slide 3: Pengantar & Uraian Materi Inti
+        const s3 = pptx.addSlide();
+        addHeader(s3, "MATERI PEMBELAJARAN INTI (SIBI)");
+        s3.addText(d.materi, { x: 0.5, y: 1.05, w: 9.0, h: 0.5, fontSize: 22, bold: true, color: "0F172A" });
+        s3.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 1.7, w: 9.0, h: 2.65, fill: { color: "FFFFFF" }, line: { color: "18B946", width: 1.5 } });
+        s3.addText(d.uraianMateri, { x: 0.7, y: 1.9, w: 8.6, h: 2.25, fontSize: 13.5, color: "1E293B", valign: "top" });
+        s3.addText(`Sumber Buku SIBI: ${d.referensiBuku}`, { x: 0.5, y: 4.5, w: 9.0, h: 0.45, fontSize: 10.5, bold: true, color: "475569" });
+
+        // Slide 4: Poin-Poin Konsep Kunci
+        const s4 = pptx.addSlide();
+        addHeader(s4, "POIN-POIN KONSEP KUNCI");
+        s4.addText("Konsep Utama Materi", { x: 0.5, y: 1.05, w: 9.0, h: 0.5, fontSize: 22, bold: true, color: "0F172A" });
+        const poinItems = d.poinKonsep.slice(0, 4);
+        poinItems.forEach((p, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const xPos = 0.5 + col * 4.6;
+          const yPos = 1.7 + row * 1.65;
+          s4.addShape(pptx.ShapeType.roundRect, { x: xPos, y: yPos, w: 4.4, h: 1.45, fill: { color: "FFFFFF" }, line: { color: "CBD5E1", width: 1 } });
+          s4.addText(`Poin ${idx + 1}`, { x: xPos + 0.15, y: yPos + 0.1, w: 1.2, h: 0.3, fontSize: 10, bold: true, color: "18B946" });
+          s4.addText(p, { x: xPos + 0.15, y: yPos + 0.4, w: 4.1, h: 0.95, fontSize: 11, color: "1E293B", valign: "top" });
+        });
+
+        // Slide 5: Contoh Konkret & Glosarium
+        const s5 = pptx.addSlide();
+        addHeader(s5, "CONTOH KONKRET & GLOSARIUM");
+        s5.addText("Penerapan Nyata & Istilah Penting", { x: 0.5, y: 1.05, w: 9.0, h: 0.5, fontSize: 22, bold: true, color: "0F172A" });
+        s5.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 1.7, w: 5.5, h: 3.2, fill: { color: "FFFFFF" }, line: { color: "CBD5E1", width: 1 } });
+        s5.addText("Contoh Soal / Penerapan", { x: 0.7, y: 1.85, w: 5.1, h: 0.35, fontSize: 13, bold: true, color: "18B946" });
+        s5.addText(d.contohKonkret, { x: 0.7, y: 2.25, w: 5.1, h: 2.5, fontSize: 11.5, color: "1E293B", valign: "top" });
+        s5.addShape(pptx.ShapeType.roundRect, { x: 6.2, y: 1.7, w: 3.3, h: 3.2, fill: { color: "DCFCE7" }, line: { color: "18B946", width: 1 } });
+        s5.addText("Glosarium", { x: 6.35, y: 1.85, w: 3.0, h: 0.35, fontSize: 13, bold: true, color: "0F172A" });
+        s5.addText(d.glosarium.slice(0, 4).map((g) => `• ${g}`).join("\n\n") || "-", { x: 6.35, y: 2.25, w: 3.0, h: 2.5, fontSize: 10.5, color: "1E293B", valign: "top" });
+
+        // Slide 6: Diferensiasi
+        const s6 = pptx.addSlide();
+        addHeader(s6, "PEMBELAJARAN BERDIFERENSIASI");
+        s6.addText("Pemetaan Konten, Proses & Produk", { x: 0.5, y: 1.05, w: 9.0, h: 0.5, fontSize: 22, bold: true, color: "0F172A" });
+        const colsDif = [
+          { title: "Diferensiasi Konten", text: d.difKonten, fill: "FEF3C7" },
+          { title: "Diferensiasi Proses", text: d.difProses, fill: "DCFCE7" },
+          { title: "Diferensiasi Produk", text: d.difProduk, fill: "E0F2FE" }
+        ];
+        colsDif.forEach((c, idx) => {
+          const xPos = 0.5 + idx * 3.1;
+          s6.addShape(pptx.ShapeType.roundRect, { x: xPos, y: 1.75, w: 2.85, h: 3.1, fill: { color: c.fill }, line: { color: "CBD5E1", width: 1 } });
+          s6.addText(c.title, { x: xPos + 0.15, y: 1.9, w: 2.55, h: 0.4, fontSize: 13, bold: true, color: "0F172A" });
+          s6.addText(c.text, { x: xPos + 0.15, y: 2.35, w: 2.55, h: 2.3, fontSize: 11, color: "334155", valign: "top" });
+        });
+
+        // Slide 7: Skenario
+        const s7 = pptx.addSlide();
+        addHeader(s7, "SKENARIO MICRO-TEACHING");
+        s7.addText(`Alur ${d.model}`, { x: 0.5, y: 1.05, w: 9.0, h: 0.5, fontSize: 22, bold: true, color: "0F172A" });
+        const colsKeg = [
+          { title: `Pendahuluan (${d.durasiPendahuluan} mnt)`, text: d.kegPendahuluan },
+          { title: `Kegiatan Inti (${d.durasiInti} mnt)`, text: d.kegInti },
+          { title: `Penutup (${d.durasiPenutup} mnt)`, text: d.kegPenutup }
+        ];
+        colsKeg.forEach((c, idx) => {
+          const xPos = 0.5 + idx * 3.1;
+          s7.addShape(pptx.ShapeType.roundRect, { x: xPos, y: 1.75, w: 2.85, h: 3.2, fill: { color: "FFFFFF" }, line: { color: "CBD5E1", width: 1 } });
+          s7.addText(c.title, { x: xPos + 0.15, y: 1.9, w: 2.55, h: 0.4, fontSize: 12, bold: true, color: "18B946" });
+          s7.addText(c.text, { x: xPos + 0.15, y: 2.35, w: 2.55, h: 2.45, fontSize: 10, color: "1E293B", valign: "top" });
+        });
+
+        // Slide 8: Asesmen & Penutup
+        const s8 = pptx.addSlide();
+        addHeader(s8, "ASESMEN & REFERENSI SIBI");
+        s8.addText("Strategi Evaluasi & Sumber Belajar", { x: 0.5, y: 1.05, w: 9.0, h: 0.5, fontSize: 22, bold: true, color: "0F172A" });
+        s8.addText(
+          `• Diagnostik: ${d.diagnostik.join(", ") || "-"}\n\n` +
+            `• Formatif: ${d.formatif.join(", ") || "-"}\n\n` +
+            `• Sumatif: ${d.sumatif.join(", ") || "-"}\n\n` +
+            `• Buku Teks Utama (SIBI): ${d.referensiBuku}\n` +
+            `• Tautan Katalog: ${d.linkBukuSibi}`,
+          { x: 0.5, y: 1.7, w: 9.0, h: 3.4, fontSize: 13, color: "1E293B", valign: "top" }
+        );
+
+        pptx.writeFile({ fileName: `AjarMikro_${d.mapel.replace(/\s+/g, "_")}.pptx` });
+        showToast("File presentasi 8-slide (.pptx) berhasil diunduh!", "success");
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal membuat file PPTX. Silakan coba lagi.", "error");
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. REGISTER GLOBAL HANDLERS & INITIALIZE APP
+    // -----------------------------------------------------------------------
+    window.scrollToWizard = scrollToWizard;
+    window.loadSampleData = loadSampleData;
+    window.loadPreset = loadPreset;
+    window.loadPresetAndScroll = loadPresetAndScroll;
+    window.resetForm = resetForm;
+    window.goToStep = goToStep;
+    window.prevStep = prevStep;
+    window.nextStep = nextStep;
+    window.onCurriculumContextChange = onCurriculumContextChange;
+    window.updateRegulasiInfo = updateRegulasiInfo;
+    window.renderSibiBookSelector = renderSibiBookSelector;
+    window.updateSibiChapters = updateSibiChapters;
+    window.applySibiChapter = applySibiChapter;
+    window.fetchMateriFromSibiAI = fetchMateriFromSibiAI;
+    window.updateCPList = updateCPList;
+    window.selectCP = selectCP;
+    window.autoFillTP = autoFillTP;
+    window.addTPInput = addTPInput;
+    window.removeTPInput = removeTPInput;
+    window.generateMateriAuto = generateMateriAuto;
+    window.generateScenarioAuto = generateScenarioAuto;
+    window.switchPreviewTab = switchPreviewTab;
+    window.downloadPPTX = downloadPPTX;
+    window.changeSlide = changeSlide;
+    window.goToSlide = goToSlide;
+    window.toggleSlideFullscreen = toggleSlideFullscreen;
+
+    function initApp() {
+      try {
+        renderStepper();
+        onCurriculumContextChange();
+        renderProfilCheckboxes();
+        addTPInput("");
+        updateNavButtons();
+        // Muat preset awal secara otomatis agar langsung siap diuji coba lengkap dengan Materi SIBI
+        loadPreset("matematika", false);
+      } catch (error) {
+        console.error("Init error:", error);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

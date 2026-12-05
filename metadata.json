@@ -1,0 +1,6 @@
+{
+  "name": "AjarMikro",
+  "description": "Generator Modul Ajar & Slide Micro-Teaching Kurikulum Merdeka selaras Permendikbudristek No. 12/2024, KepKa BSKAP 046/2025 & Katalog SIBI Kemendikdasmen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
